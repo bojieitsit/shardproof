@@ -289,6 +289,91 @@ def test_xcode_repetitions_do_not_collapse_to_one_pass(tmp_path: Path) -> None:
     assert_incomplete(tmp_path, repeated, SHIPPING)
 
 
+def grouped_arguments() -> tuple[dict, list[dict]]:
+    report = read(SHIPPING)
+    case = report["testNodes"][0]["children"][0]["children"][0]["children"][1]
+    prefix = case["nodeIdentifierURL"] + "?args="
+    arguments = []
+    for label, keys in [("0 bytes", "a"), ("2 bytes", "bc"), ("4 bytes", "de")]:
+        group = {"name": label, "nodeType": "Arguments", "result": "Passed"}
+        if len(keys) == 1:
+            group["nodeIdentifierURL"] = prefix + keys * 64
+        else:
+            group["children"] = [
+                {
+                    "nodeType": "Repetition",
+                    "nodeIdentifier": "0",
+                    "nodeIdentifierURL": prefix + key * 64,
+                    "result": "Passed",
+                }
+                for key in keys
+            ]
+        arguments.append(group)
+    case["children"] = arguments
+    return report, arguments
+
+
+def test_distinct_swift_arguments_with_matching_labels_count_once(
+    tmp_path: Path,
+) -> None:
+    report, _ = grouped_arguments()
+    path = tmp_path / "grouped.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    run(tmp_path, CART, path)
+    summary = read(tmp_path / "summary.json")
+    assert summary["recorded"] == summary["unique"] == 4
+    assert summary["outcomes"] == {"passed": 4}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "iteration",
+        "group-iteration",
+        "retry",
+        "same",
+        "across",
+        "single",
+        "foreign",
+        "bare-hash",
+        "no-url",
+        "nested",
+        "unfinished",
+    ],
+)
+def test_ambiguous_argument_runs_stay_incomplete(tmp_path: Path, change: str) -> None:
+    report, arguments = grouped_arguments()
+    siblings = arguments[1]["children"]
+    item = siblings[0]
+    if change == "iteration":
+        item["nodeIdentifierURL"] += "&i=1"
+    elif change == "group-iteration":
+        arguments[1]["nodeIdentifierURL"] = item["nodeIdentifierURL"] + "&i=1"
+    elif change == "retry":
+        item["nodeIdentifier"] = "1"
+    elif change == "same":
+        item["nodeIdentifierURL"] = siblings[1]["nodeIdentifierURL"]
+    elif change == "across":
+        item["nodeIdentifierURL"] = arguments[0]["nodeIdentifierURL"]
+    elif change == "single":
+        siblings.pop()
+    elif change == "foreign":
+        item["nodeIdentifierURL"] = item["nodeIdentifierURL"].replace(
+            "paidShipping", "other"
+        )
+    elif change == "bare-hash":
+        item["nodeIdentifierURL"] = "b" * 64
+    elif change == "no-url":
+        del item["nodeIdentifierURL"]
+    elif change == "nested":
+        item["children"] = [{"nodeType": "Test Case Run"}]
+    elif change == "unfinished":
+        item["result"] = "Unknown"
+    path = tmp_path / "repeat.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    assert_incomplete(tmp_path, CART, path)
+
+
 def test_empty_enumeration_cannot_leave_stale_success(tmp_path: Path) -> None:
     run(tmp_path, CART, SHIPPING)
     plan = read(PLAN)

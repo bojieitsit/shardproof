@@ -1,4 +1,5 @@
 import argparse
+import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -141,6 +142,44 @@ def _profile(data: dict) -> tuple:
     )
 
 
+def _distinct_argument_groups(case: dict, children: list[dict]) -> bool:
+    if not any(
+        group.get("nodeType") == "Arguments" and group.get("children")
+        for group in children
+    ):
+        return False
+    url = case.get("nodeIdentifierURL")
+    if not isinstance(url, str) or not url.startswith("test://") or "?" in url:
+        return False
+    prefix = url + "?args="
+    seen = set()
+    for group in children:
+        if group.get("nodeType") != "Arguments":
+            return False
+        outcome = group.get("result")
+        if not isinstance(outcome, str) or outcome not in OUTCOMES:
+            return False
+        runs = _objects(group.get("children", []), "children")
+        if runs and (len(runs) < 2 or "nodeIdentifierURL" in group):
+            return False
+        for run in runs or [group]:
+            if runs and (
+                run.get("nodeType") != "Repetition"
+                or run.get("nodeIdentifier") != "0"
+                or _objects(run.get("children", []), "children")
+                or _text(run, "result") not in OUTCOMES
+            ):
+                return False
+            identifier = run.get("nodeIdentifierURL")
+            if not isinstance(identifier, str) or not identifier.startswith(prefix):
+                return False
+            key = identifier[len(prefix) :]
+            if not re.fullmatch("[0-9a-f]{64}", key) or key in seen:
+                return False
+            seen.add(key)
+    return True
+
+
 def _cases(data: dict, plan: str) -> list[tuple[str, str]]:
     root = _one(data, "testNodes")
     if root.get("nodeType") != "Test Plan" or root.get("name") != plan:
@@ -176,6 +215,8 @@ def _cases(data: dict, plan: str) -> list[tuple[str, str]]:
         elif kind != "Test Suite" and node is not root:
             raise ValueError("Unsupported Xcode test hierarchy")
         children = _objects(node.get("children", []), "children")
+        if kind == "Test Case" and _distinct_argument_groups(node, children):
+            continue
         if not inside_case and not children:
             raise ValueError("Empty Xcode test group")
         stack.extend((child, target, inside_case) for child in children)

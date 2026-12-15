@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Count a Swift Testing function once when Xcode groups different arguments under the same display label. Shardproof checks the argument identifiers before accepting those groups. Explicit iterations and ambiguous repetitions still produce `INCOMPLETE`.
+
 ## 0.1.0b2
 
 - Read [hierarchical Xcode enumerations](docs/xcode.md#empty-xctest-classes) with `--plan`. In this format an empty XCTest class contributes no tests. Nested suites, top-level Swift tests and disabled branches keep their selection semantics. Flat plans remain supported.

@@ -106,6 +106,12 @@ We checked original `.xcresult` bundles and exported JSON on iPhone simulators. 
 - Run separate checks for each matrix configuration. Explicit repetitions, retry nodes and multi-destination reports produce `INCOMPLETE`. Do not merge bundles before verification.
 - Xcode exports do not bind a job to a specific Shardproof run. Store artifacts by commit, run and attempt. The checker cannot prove freshness, detect every interruption or identify tests excluded from the full enumeration.
 
+### Swift arguments with the same display label
+
+Two different inputs can both appear as `2 bytes` in a Swift Testing report. On Xcode 27.3, the export can group those inputs under one `Arguments` node and label each entry `Repetition`. Shardproof 0.1.0b2 rejects that report as `INCOMPLETE`.
+
+The development version counts the function once when the entries identify distinct arguments of that function and carry no iteration marker. If those grouped repetitions share an argument ID or the evidence is ambiguous, the result stays `INCOMPLETE`. The check compares functions across jobs and cannot detect a missing argument within a function.
+
 ## Local experiment with SnapKit
 
 We ran the unchanged Swift package sources and tests from [SnapKit 5.7.1](https://github.com/SnapKit/SnapKit/tree/2842e6e84e82eb9a8dac0100ca90d9444b0307f4) on an iPhone 18 Pro simulator. The `SnapKit-Package` scheme enumerated 31 test functions. An unsplit run passed all 31.
