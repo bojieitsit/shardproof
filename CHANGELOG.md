@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Treat an interrupted collection or run as incomplete even when `pytest.exit()` returns 0 or 1. Another job covering the remaining IDs can no longer hide that interruption.
+- Preserve test IDs with `--dist=loadgroup` on older pytest-xdist versions, including parameter values containing `@`.
+- Recognize the optional `pytest-subtests` plugin on pytest 8. Count each collected parent once, just as with built-in subtests on pytest 9.
+- Add a [simulator check](examples/ios/README.md#check-a-local-xcode-installation) that compares actual result bundles and exported JSON against the same expected split.
+
 ## 0.1.0a4
 
 - Check XCTest and Swift Testing jobs with `shardproof xcode`. Compare a flat test enumeration with independent `.xcresult` bundles or exported JSON.

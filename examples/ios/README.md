@@ -4,7 +4,21 @@ The [test source](Tests/CheckoutTests.swift) contains two XCTest methods and two
 
 For an offline check, follow the [Xcode guide](../../docs/xcode.md). To generate new bundles, use Xcode, a local iOS simulator and [XcodeGen](https://github.com/yonaskolb/XcodeGen). XcodeGen only creates this sample project. It is optional for verifying your own project.
 
-Run the following in Bash from the repository root with `SIMULATOR_UDID` set to an available iPhone simulator from `xcrun simctl list devices available`.
+## Check a local Xcode installation
+
+Set `SIMULATOR_UDID` to an available iPhone simulator from `xcrun simctl list devices available`. Run this command from the repository root.
+
+```bash
+SIMULATOR_UDID="$SIMULATOR_UDID" /usr/bin/python3 -IS scripts/check_xcode.py
+```
+
+The script builds the sample once, enumerates its test functions, and runs three selections. It checks both the original bundles and exported JSON. The control must pass. The overlap must return exit code 1 with the exact missing and duplicate IDs described below. The script exits with 0 when all checks agree and removes its temporary project and results.
+
+The manual [Xcode compatibility workflow](../../.github/workflows/xcode-compatibility.yml) runs the same check on GitHub-hosted Macs. Each job prints the Xcode and `xcresulttool` versions.
+
+## Inspect the bundles yourself
+
+Run the following in Bash from the repository root with `SIMULATOR_UDID` set as above.
 
 ```bash
 python3 scripts/build_xcode.py
