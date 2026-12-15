@@ -2,6 +2,22 @@
 
 If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. You can check existing reports offline without installing a pytest plugin or rerunning the suite.
 
+## Check your reports
+
+With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
+
+```bash
+grep '  shardproof-junit.pyz$' SHA256SUMS | shasum -a 256 -c -
+python3 -IS shardproof-junit.pyz --reports first.xml second.xml --shards 2
+```
+
+If you prefer the Python package, use a Python 3.11+ virtual environment. The package includes a pytest plugin. Only the job that compares the files needs the package.
+
+```bash
+python -m pip install pytest-shardproof==0.1.0b4
+shardproof junit --reports first.xml second.xml --shards 2
+```
+
 ## Try two reports
 
 From the repository root, build and run the standalone checker with Python 3.9+ and the standard library.
@@ -36,7 +52,7 @@ python3 -IS dist/shardproof-junit.pyz --reports 'reports/shard-*.xml' \
   --shards 4 --strict --summary-only --markdown summary.md --json detail.json
 ```
 
-With a [development install](../CONTRIBUTING.md#set-up-a-checkout), use `shardproof junit --reports 'reports/shard-*.xml' --shards 4 --strict`. Both commands accept the same options.
+The Python package accepts the same options after `shardproof junit`.
 
 Supply at least two files. You can repeat `--reports` and mix paths with quoted glob patterns, including `'reports/**/*.xml'` for nested directories. Set `--shards` to the expected job count so a missing file cannot silently shrink the comparison.
 

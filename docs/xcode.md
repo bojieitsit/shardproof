@@ -14,8 +14,8 @@ The demo replays sanitized local SnapKit results offline and exits successfully 
 
 ## Other installation options
 
-- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b3/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
-- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b3/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b4/), run `shardproof xcode --demo`. Both commands accept the same inputs.
 
 ## Try it in a checkout
 

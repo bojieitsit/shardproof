@@ -18,7 +18,7 @@ Determine whether each planned ID has exactly one recorded attempt. Report test 
 
 Adapt one example to the actual paths and number of jobs. Capture the checker exit code even on failure. The examples use a POSIX shell and a new directory so an earlier success cannot be mistaken for this result.
 
-**Xcode.** Use one enumeration and a separate result per job. The 0.1.0b3 CLI accepts flat and hierarchical plans. Prefer hierarchical when the suite has empty XCTest base classes. Never drop a short ID based on its spelling. Set `--shards` from the planned matrix. Pass results in one-based job order. Check provenance outside the tool because Xcode exports lack a run binding. Use JSON exports on Linux or macOS, or original `.xcresult` bundles on a Mac with Xcode. The Python package also provides `shardproof xcode`.
+**Xcode.** Use one enumeration and a separate result per job. The 0.1.0b4 CLI accepts flat and hierarchical plans. Prefer hierarchical when the suite has empty XCTest base classes. Never drop a short ID based on its spelling. Set `--shards` from the planned matrix. Pass results in one-based job order. Check provenance outside the tool because Xcode exports lack a run binding. Use JSON exports on Linux or macOS, or original `.xcresult` bundles on a Mac with Xcode. The Python package also provides `shardproof xcode`.
 
 ```bash
 out=$(mktemp -d "${TMPDIR:-/tmp}/shardproof.XXXXXXXX") || exit 2

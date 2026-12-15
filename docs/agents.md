@@ -67,7 +67,7 @@ If a job failed an assertion, a `passed` distribution can still be correct. Keep
 
 ## Check existing JUnit XML
 
-With the [standalone JUnit checker](junit.md) or a development install, an agent can check overlap offline. The published 0.1.0b3 CLI predates this command.
+With the [standalone JUnit checker](junit.md) or `shardproof junit` from version 0.1.0b4 or later, an agent can check overlap offline.
 
 ```text
 Use $shardproof to compare the two reports in examples/junit.

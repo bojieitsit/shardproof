@@ -5,9 +5,9 @@ build-backend = "hatchling.build"
 [project]
 name = "pytest-shardproof"
 dynamic = ["version"]
-description = "Detect missing and duplicate tests across pytest and Xcode jobs"
+description = "Find missing and duplicate tests in pytest and Xcode jobs, and overlaps in JUnit XML"
 readme = "docs/pypi.md"
-keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest"]
+keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest", "junit", "junitxml"]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"

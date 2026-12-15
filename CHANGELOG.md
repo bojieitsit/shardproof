@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b4
 
 - Find overlapping test IDs in existing [JUnit XML reports](docs/junit.md) with `shardproof junit` or a standalone Python archive. The check compares reported IDs only. Without a plan, missing tests remain unknown.
 
