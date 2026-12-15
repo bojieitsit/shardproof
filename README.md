@@ -10,7 +10,7 @@ The [pytest](https://pytest.org/) integration is available on PyPI as [`pytest-s
 
 **Alpha** · Python 3.11+ · pytest 8.2–9.x · [MIT](LICENSE)
 
-[Try the demo](#try-the-demo) · [Check a suite](#check-a-suite) · [GitHub Actions](#github-actions) · [Troubleshooting](docs/troubleshooting.md)
+[Try the demo](#try-the-demo) · [SymPy example](#sympy-example) · [Check a suite](#check-a-suite) · [GitHub Actions](#github-actions) · [Troubleshooting](docs/troubleshooting.md)
 
 ## Try the demo
 
@@ -19,7 +19,7 @@ Create a virtual environment with Python 3.11 or later and install the alpha fro
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0a2
+python -m pip install pytest-shardproof==0.1.0a3
 shardproof demo
 ```
 
@@ -30,9 +30,30 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
+python -m pip install "pytest-shardproof[parallel]==0.1.0a3"
 shardproof demo --all --xdist
 ```
+
+## SymPy example
+
+We ran two unchanged test files from SymPy 1.14.0 in two local pytest jobs. Then we reversed the file order in the second job. Both jobs still exited successfully, with the same totals across the two jobs.
+
+| File order | Passed | Skipped | Xfailed | Unique test IDs |
+| --- | ---: | ---: | ---: | ---: |
+| Same in both jobs | 153 | 1 | 1 | 155 |
+| Reversed in job 2 | 153 | 1 | 1 | **154** |
+
+Two different tests share the name `test_issue_3449`. Shardproof showed which one ran twice and which one never ran.
+
+```text
+Missing:
+  'sympy/core/tests/test_numbers.py::test_issue_3449'
+
+Duplicate:
+  'sympy/core/tests/test_power.py::test_issue_3449' (shards: 1, 2)
+```
+
+[Reproduce the experiment](docs/sympy.md) with pytest-split 0.11.0 and `least_duration`. We introduced the order change locally and confirmed the result with JUnit XML.
 
 ## Check a suite
 
@@ -41,7 +62,7 @@ Use Shardproof when **separate pytest invocations** should cover one suite exact
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split and pytest-xdist, both included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
+python -m pip install "pytest-shardproof[parallel]==0.1.0a3"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -97,7 +118,7 @@ Invalid arguments and unreadable manifests also return 2. A missing shard makes 
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0a2"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0a2`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0a3"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0a3`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 
@@ -106,6 +127,7 @@ Start in warning mode by omitting `--strict`. Keep reports in a fresh directory 
 - Each plan covers one Python version, platform, pytest version, revision and CI attempt. Run verification separately for each environment in a matrix.
 - A random run ID and a SHA-256 digest tie reports to a particular collection. Git HEAD is checked when available, with GITHUB_SHA as a fallback. Dirty working trees, dependency changes and forged artifacts are outside this check.
 - Collection imports project code and executes hooks. Use a trusted checkout. Collection adds work to CI and requires stable, unique IDs. Tests excluded from the plan and all jobs are invisible.
+- Pytest 9 subtests count toward their parent test's outcome. Shardproof checks the distribution of collected IDs, so it cannot detect missing iterations inside a test.
 - Use one nonempty report per shard. Intentional overlap, automatic retries, distributed workers on different hosts and partial reruns are outside the supported scope. Repeated attempts within a shard are reported separately.
 
 [Contribution guide](CONTRIBUTING.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)

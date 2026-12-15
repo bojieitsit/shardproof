@@ -7,18 +7,20 @@
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0a2
+python -m pip install pytest-shardproof==0.1.0a3
 shardproof demo
 ```
 
 The demo runs real tests in a temporary directory. It deliberately overlaps two groups and shows which test ran twice and which one never ran. The demo exits successfully when it catches the expected mistake.
+
+In a [local experiment with two SymPy test files](https://github.com/bojieitsit/shardproof#sympy-example), reversing the file order in one job left both jobs green. Shardproof found 154 unique test IDs in 155 results.
 
 ## Use it in your suite
 
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
+python -m pip install "pytest-shardproof[parallel]==0.1.0a3"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

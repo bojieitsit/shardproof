@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pytest-shardproof"
-version = "0.1.0a2"
+version = "0.1.0a3"
 description = "Shardproof detects missing and duplicate tests across pytest jobs"
 readme = "docs/pypi.md"
 keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist"]

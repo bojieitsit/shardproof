@@ -34,9 +34,15 @@ Check your project's pytest addopts and the PYTEST_ADDOPTS environment variable.
 
 An incomplete run returns 2 even in warning mode. Fix missing evidence before interpreting counts.
 
+## Unexpected test phase with pytest 9 subtests
+
+Version 0.1.0a2 can return `INCOMPLETE` when `unittest.TestCase.subTest` or the pytest `subtests` fixture emits extra call reports. Starting with 0.1.0a3, Shardproof counts one attempt per collected parent ID. A failed subtest contributes to the parent outcome. Individual subtests have no separate entry in the plan. After upgrading the recorder, collect a fresh plan and rerun every shard.
+
 ## All jobs pass but some IDs differ
 
 Inspect the local JSON with `--json result.json`. Look for unstable parametrization IDs, different marker filters, generated test files or overlapping directory selectors. Compare `missing`, `unexpected`, `duplicates` and `repeats`. A repeat belongs to one shard. A duplicate crosses shard boundaries.
+
+With pytest-split, check that each job receives the same ordered list of paths, random seed and duration file. In [pytest-split 0.11.0](https://github.com/jerry-git/pytest-split/blob/0.11.0/src/pytest_split/algorithms.py#L63-L70), `least_duration` can assign tests with the same short name and duration to different groups when collection order changes. See [pytest-split #109](https://github.com/jerry-git/pytest-split/pull/109). Rerun all groups with identical inputs and compare the IDs again.
 
 ## A file already exists
 

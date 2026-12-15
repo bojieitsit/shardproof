@@ -126,6 +126,83 @@ def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
     assert summary["duplicates"] == {}
 
 
+@pytest.mark.skipif(pytest.version_tuple < (9,), reason="Requires pytest 9")
+@pytest.mark.parametrize("workers", [(), ("-n", "2")], ids=["serial", "xdist"])
+def test_subtests_belong_to_their_parent_attempt(project: Path, workers: tuple) -> None:
+    collect(
+        project,
+        """
+import unittest
+
+import pytest
+
+
+def test_ok(subtests):
+    with subtests.test():
+        assert True
+    with subtests.test():
+        pytest.skip("optional")
+
+
+def test_failure(subtests):
+    with subtests.test():
+        assert False
+    with subtests.test():
+        assert True
+
+
+class TestNumbers(unittest.TestCase):
+    def test_even(self):
+        for n in (2, 3, 5):
+            with self.subTest(n=n):
+                self.assertEqual(n % 2, 0)
+""",
+        shards=1,
+    )
+    report = record(project, 1, *workers, code=1)
+    summary = verify(project, report)
+    assert summary["status"] == "passed"
+    assert summary["recorded"] == summary["unique"] == 3
+    assert summary["outcomes"] == {"passed": 1, "failed": 2}
+
+
+@pytest.mark.skipif(pytest.version_tuple < (9,), reason="Requires pytest 9")
+def test_subtest_failures_in_fixtures(project: Path) -> None:
+    collect(
+        project,
+        """
+import pytest
+
+
+@pytest.fixture
+def broken(subtests):
+    with subtests.test():
+        assert False
+    raise RuntimeError("setup failed")
+
+
+@pytest.fixture
+def cleanup(subtests):
+    yield
+    with subtests.test():
+        assert False
+
+
+def test_setup(broken):
+    pass
+
+
+def test_teardown(cleanup):
+    pass
+""",
+        shards=1,
+    )
+    report = record(project, 1, code=1)
+    summary = verify(project, report)
+    assert summary["recorded"] == 2
+    assert summary["outcomes"] == {"setup_error": 1, "passed": 1, "teardown_error": 1}
+
+
 def test_green_jobs_can_hide_a_missing_and_a_duplicate_case(project: Path) -> None:
     collect(project)
     a, b, c, d = [f"test_cases.py::test_case[{value}]" for value in "abcd"]

@@ -80,6 +80,7 @@ class Recorder:
         self.shard = shard
         self.digest = digest
         self.events = []
+        self.failed_subtests: set[str] = set()
         self.interrupted = False
 
     def save(self, complete: bool, exit_code: int | None):
@@ -96,9 +97,17 @@ class Recorder:
         )
 
     def pytest_runtest_logreport(self, report):
+        if isinstance(report, getattr(pytest, "SubtestReport", ())):
+            if report.failed and not hasattr(report, "wasxfail"):
+                self.failed_subtests.add(report.nodeid)
+            return
         outcome = report.outcome
         if hasattr(report, "wasxfail"):
             outcome = {"skipped": "xfailed", "passed": "xpassed"}.get(outcome, outcome)
+        awaiting_call = report.when == "setup" and report.passed
+        if not awaiting_call and report.nodeid in self.failed_subtests:
+            self.failed_subtests.remove(report.nodeid)
+            outcome = "failed"
         self.events.append((report.nodeid, report.when, outcome))
 
     def pytest_collectreport(self, report):
@@ -115,6 +124,7 @@ class Recorder:
         complete = (
             exitstatus in (pytest.ExitCode.OK, pytest.ExitCode.TESTS_FAILED)
             and not self.interrupted
+            and not self.failed_subtests
             and not session.shouldstop
             and not session.shouldfail
         )
