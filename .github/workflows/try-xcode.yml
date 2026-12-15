@@ -1,0 +1,48 @@
+name: Try Shardproof for Xcode
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: Two passing UI tests, one missing tap
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Load the recorded Xcode 27.3 reports
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: bojieitsit/shardproof
+          ref: 54911b9c9d6bf3df23b346c4d366b2f0e4236f22
+          sparse-checkout: /examples/ios-ui/exports/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check the empty cart and the button tap
+        id: control
+        uses: bojieitsit/shardproof@79e1668fc016850e0cfa1201c177c317ed0d1731
+        with:
+          plan: examples/ios-ui/exports/plan.json
+          shards: 2
+          results: |
+            examples/ios-ui/exports/empty.json
+            examples/ios-ui/exports/add.json
+      - name: Check two jobs that both tested the empty cart
+        id: overlap
+        uses: bojieitsit/shardproof@79e1668fc016850e0cfa1201c177c317ed0d1731
+        with:
+          plan: examples/ios-ui/exports/plan.json
+          shards: 2
+          results: |
+            examples/ios-ui/exports/empty.json
+            examples/ios-ui/exports/repeat.json
+          summary-only: false
+      - name: Confirm that only the second split raised a warning
+        env:
+          CONTROL: ${{ steps.control.outputs.status }}/${{ steps.control.outputs.exit-code }}
+          OVERLAP: ${{ steps.overlap.outputs.status }}/${{ steps.overlap.outputs.exit-code }}
+        run: |
+          test "$CONTROL" = passed/0
+          test "$OVERLAP" = mismatch/0
+          echo 'Both splits recorded two passes. In the second split, both jobs ran `startsEmpty()` and neither ran `tapAddsItem()`. The warning is intentional.' >> "$GITHUB_STEP_SUMMARY"

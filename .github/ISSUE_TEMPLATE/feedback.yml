@@ -1,0 +1,37 @@
+name: Share your experience
+description: Tell us how far you got with Shardproof and what would help.
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. A short description is enough. Leave out project names, test IDs, logs, result bundles and other private data.
+  - type: dropdown
+    id: runner
+    attributes:
+      label: What did you try?
+      options:
+        - Xcode with GitHub Actions
+        - Xcode with the CLI
+        - pytest
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Read the guide
+        - Ran a demo
+        - Tried my own tests locally
+        - Tried my own tests in CI
+        - Kept the check in CI
+        - Removed the check from CI
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What helped or got in the way?
+      description: One sentence about your setup and what happened is enough.
+    validations:
+      required: true

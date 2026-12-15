@@ -11,6 +11,8 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 
 **[Beta 1](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b1)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Troubleshooting](docs/troubleshooting.md)
 
+[Try the Xcode action on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required.
+
 ## Xcode
 
 We ran [SnapKit 5.7.1](https://github.com/SnapKit/SnapKit/releases/tag/5.7.1) on an iPhone simulator in two jobs. In the second job we deliberately replaced one test with a similarly named test from the first. Both jobs succeeded. **31 passing results covered 30 distinct tests.**
@@ -167,5 +169,7 @@ Start in warning mode by omitting `--strict`. Keep reports in a fresh directory 
 - Collection imports project code and executes hooks. Use a trusted checkout. Collection adds work to CI and requires stable, unique IDs. Tests excluded from the plan and all jobs are invisible.
 - Subtests count toward their parent test's outcome on pytest 9 and on pytest 8 with the optional `pytest-subtests` plugin. Shardproof checks the distribution of collected IDs, so it cannot detect missing iterations inside a test.
 - Use one nonempty report per shard. Intentional overlap, automatic retries, distributed workers on different hosts and partial reruns are outside the supported scope. Repeated attempts within a shard are reported separately.
+
+Tried Shardproof? [Tell us what worked or where you got stuck](https://github.com/bojieitsit/shardproof/issues/new?template=feedback.yml). A sentence about your setup is enough. Keep your reports private.
 
 [Contribution guide](CONTRIBUTING.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)

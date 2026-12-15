@@ -2,6 +2,25 @@
 
 Run Shardproof once after all test jobs finish. The action compares the enabled functions in a flat Xcode enumeration with the recorded XCTest and Swift Testing functions in each job. It uses Python 3.9+ from the runner with no pip installation or app dependency.
 
+## Try it without an app
+
+The [demo workflow](../.github/workflows/try-xcode.yml) uses the published **v0.1.0b1** action and [recorded UI test results](../examples/ios-ui/README.md) from Xcode 27.3. It runs on Linux and checks out only the public sample files. It does not build your app or run your tests.
+
+You can [view the demo runs](https://github.com/bojieitsit/shardproof/actions/workflows/try-xcode.yml) or run a copy yourself.
+
+1. Copy the workflow into `.github/workflows/try-xcode.yml` on the default branch of a repository where you can run Actions.
+2. Open **Actions → Try Shardproof for Xcode → Run workflow**.
+3. Compare the two reports on the run summary page.
+
+| What the two jobs tested | Passing results | Unique functions | Verdict |
+| --- | ---: | ---: | --- |
+| Empty cart and button tap | 2 | 2 | `PASSED` |
+| Empty cart twice | 2 | 1 | `MISMATCH` |
+
+The demo expects a warning on the second split. Open that step to see the missing `tapAddsItem()` and the duplicate `startsEmpty()`. The workflow succeeds only if both verdicts match the example.
+
+For your suite, use the verification step below with your own reports. Leave out `strict: true` to start with a warning on mismatches. Missing or invalid reports still fail the check. Keep test IDs hidden unless the logs are safe to share.
+
 ## Add a verification step
 
 With the plan and the two result files in your workspace, add this step to the verification job.
@@ -95,3 +114,5 @@ The action writes a counts-only job summary and exposes `steps.distribution.outp
 | `error` | 2 | 2 | An input or the enumeration is invalid. |
 
 Failed and skipped functions count as attempts. Keep every original test job as a required check. See the [integration workflow](../.github/workflows/xcode.yml) for examples using the repository's exported Xcode results.
+
+[Share feedback](https://github.com/bojieitsit/shardproof/issues/new?template=feedback.yml) on your setup or anything that stopped you. Please leave out private test names and files.
