@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -91,11 +93,23 @@ def verify(
             if teardown != "passed":
                 suffix = "error" if teardown == "failed" else teardown
                 outcomes[f"teardown_{suffix}"] += 1
-    absent = sorted(set(range(1, plan.shards + 1)) - seen)
+    return summarize(plan.tests, plan.shards, seen, hits, outcomes, issues)
+
+
+def summarize(
+    tests: list[str],
+    shards: int,
+    seen: set[int],
+    hits: dict[str, list[int]],
+    outcomes: Counter[str],
+    errors: list[str],
+) -> Summary:
+    issues = list(errors)
+    absent = sorted(set(range(1, shards + 1)) - seen)
     if absent:
         issues.append("Missing shard reports: " + ", ".join(map(str, absent)))
 
-    expected = set(plan.tests)
+    expected = set(tests)
     missing = [] if issues else sorted(expected - hits.keys())
     unexpected = sorted(hits.keys() - expected)
     duplicates = {}
@@ -113,7 +127,7 @@ def verify(
         expected=len(expected),
         recorded=sum(len(indices) for indices in hits.values()),
         unique=len(hits),
-        shards=plan.shards,
+        shards=shards,
         received=len(seen),
         missing=missing,
         duplicates=duplicates,

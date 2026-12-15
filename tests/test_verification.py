@@ -1,11 +1,17 @@
 import json
+from collections import Counter
 from dataclasses import asdict
 
 import pytest
 
 from pytest_shardproof.artifacts import Manifest, read_artifact, write_json
-from pytest_shardproof.render import markdown, terminal
-from pytest_shardproof.verify import verify
+from pytest_shardproof.render import (
+    MARKDOWN_FOOTER,
+    XCODE_MARKDOWN_FOOTER,
+    markdown,
+    terminal,
+)
+from pytest_shardproof.verify import summarize, verify
 
 
 @pytest.fixture
@@ -37,6 +43,47 @@ def test_repeats_are_distinct_from_cross_shard_duplicates(plan):
     assert result.duplicates == {}
     assert result.unexpected == ["other"]
     assert result.missing == ["b"]
+
+
+def test_shared_summary_preserves_shard_numbers_and_repetitions():
+    result = summarize(
+        ["a", "b", "c"],
+        2,
+        {1, 2},
+        {"a": [2, 1, 2], "other": [1]},
+        Counter(passed=3, skipped=1),
+        [],
+    )
+    assert result.status == "mismatch"
+    assert (result.expected, result.recorded, result.unique) == (3, 4, 2)
+    assert result.missing == ["b", "c"]
+    assert result.unexpected == ["other"]
+    assert result.duplicates == {"a": [1, 2]}
+    assert result.repeats == {"a": [1, 2, 2]}
+
+
+def test_shared_summary_suppresses_missing_ids_for_incomplete_results():
+    errors = ["Unreadable report"]
+    result = summarize(["a", "b"], 3, {2}, {"b": [2]}, Counter(passed=1), errors)
+    assert result.status == "incomplete"
+    assert result.received == 1
+    assert result.errors == ["Unreadable report", "Missing shard reports: 1, 3"]
+    assert result.missing == []
+    assert errors == ["Unreadable report"]
+
+
+def test_runner_labels_keep_pytest_defaults_and_xcode_privacy():
+    result = summarize(["a", "private-id"], 1, {1}, {"a": [1]}, Counter(failed=1), [])
+    assert "Pytest outcomes: 1 failed" in terminal(result)
+    assert markdown(result).endswith(MARKDOWN_FOOTER + "\n")
+    assert markdown(result, runner="Xcode").endswith(XCODE_MARKDOWN_FOOTER + "\n")
+    for output in (
+        terminal(result, show_ids=False, runner="Xcode"),
+        markdown(result, runner="Xcode"),
+    ):
+        assert "Xcode outcomes: 1 failed" in output
+        assert "pytest" not in output.lower()
+        assert "private-id" not in output
 
 
 @pytest.mark.parametrize(

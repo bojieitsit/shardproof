@@ -9,7 +9,7 @@ Use an empty directory and a POSIX shell. We tested on macOS with Python 3.14. T
 ```bash
 python3.14 -m venv .venv
 . .venv/bin/activate
-python -m pip install "pytest-shardproof[parallel]==0.1.0a3" \
+python -m pip install "pytest-shardproof[parallel]==0.1.0a4" \
   pytest==9.2.0 pytest-split==0.11.0 pytest-xdist==3.9.0 \
   hypothesis==6.174.1 mpmath==1.4.1
 curl -fsSLo sympy-1.14.0.tar.gz https://files.pythonhosted.org/packages/source/s/sympy/sympy-1.14.0.tar.gz

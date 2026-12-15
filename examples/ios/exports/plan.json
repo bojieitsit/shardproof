@@ -1,0 +1,23 @@
+{
+  "errors": [],
+  "values": [
+    {
+      "disabledTests": [],
+      "enabledTests": [
+        {
+          "identifier": "CheckoutTests/CartTests/testEmptyCart()"
+        },
+        {
+          "identifier": "CheckoutTests/CartTests/testTwoItems()"
+        },
+        {
+          "identifier": "CheckoutTests/ShippingTests/paidShipping(cents:)"
+        },
+        {
+          "identifier": "CheckoutTests/ShippingTests/threshold()"
+        }
+      ],
+      "testPlan": "Checkout"
+    }
+  ]
+}

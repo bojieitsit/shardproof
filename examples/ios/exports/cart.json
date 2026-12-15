@@ -1,0 +1,58 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "example-simulator",
+      "deviceName": "iPhone",
+      "modelName": "iPhone 18 Pro",
+      "osBuildNumber": "24B8117",
+      "osVersion": "27.2",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "name": "testEmptyCart()",
+                  "nodeIdentifier": "CartTests/testEmptyCart()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/CartTests/testEmptyCart",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "name": "testTwoItems()",
+                  "nodeIdentifier": "CartTests/testTwoItems()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/CartTests/testTwoItems",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "CartTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/CartTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "CheckoutTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "Checkout",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

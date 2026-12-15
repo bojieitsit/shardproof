@@ -1,0 +1,508 @@
+{
+  "plan": {
+    "errors": [],
+    "values": [
+      {
+        "disabledTests": [],
+        "enabledTests": [
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testActivateDeactivateConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testCanSetLabel()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testCenterConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintDirectionalInsetsAsConstraintsConstant()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintDirectionalInsetsAsImpliedEqualToConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintDirectionalInsetsFallBackForNonDirectionalConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintIdentifier()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintInsetsAsConstraintsConstant()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testConstraintInsetsAsImpliedEqualToConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testDirectionalEdgesToDirectionalEdges()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testDirectionalEdgesToDirectionalMargins()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testEdgeConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testEdgesToEdges()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testEdgesToMargins()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testGuideMakeConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testHorizontalVerticalDirectionalEdges()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testHorizontalVerticalEdges()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testInsetsAsConstraintsConstant()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testLayoutGuideConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testMakeConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testMakeImpliedSuperviewConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testPrepareConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testPriorityShortcuts()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testPriorityStride()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testReactivateConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testRemakeConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testRemoveConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testSetIsActivatedConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testSizeConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testUpdateConstraints()"
+          },
+          {
+            "identifier": "SnapKitTests/SnapKitTests/testUpdateReferencedConstraints()"
+          }
+        ],
+        "testPlan": "SnapKit-Package"
+      }
+    ]
+  },
+  "first": {
+    "devices": [
+      {
+        "architecture": "arm64",
+        "deviceId": "example-simulator",
+        "deviceName": "iPhone",
+        "modelName": "iPhone 18 Pro",
+        "osBuildNumber": "24B8117",
+        "osVersion": "27.2",
+        "platform": "iOS Simulator"
+      }
+    ],
+    "testNodes": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "testActivateDeactivateConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testActivateDeactivateConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testCanSetLabel()",
+                    "nodeIdentifier": "SnapKitTests/testCanSetLabel()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testCenterConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testCenterConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintDirectionalInsetsAsConstraintsConstant()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintDirectionalInsetsAsConstraintsConstant()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintDirectionalInsetsAsImpliedEqualToConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintDirectionalInsetsAsImpliedEqualToConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintDirectionalInsetsFallBackForNonDirectionalConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintDirectionalInsetsFallBackForNonDirectionalConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintIdentifier()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintIdentifier()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintInsetsAsConstraintsConstant()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintInsetsAsConstraintsConstant()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testConstraintInsetsAsImpliedEqualToConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testConstraintInsetsAsImpliedEqualToConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testDirectionalEdgesToDirectionalEdges()",
+                    "nodeIdentifier": "SnapKitTests/testDirectionalEdgesToDirectionalEdges()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testDirectionalEdgesToDirectionalMargins()",
+                    "nodeIdentifier": "SnapKitTests/testDirectionalEdgesToDirectionalMargins()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testEdgeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testEdgeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testEdgesToEdges()",
+                    "nodeIdentifier": "SnapKitTests/testEdgesToEdges()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testEdgesToMargins()",
+                    "nodeIdentifier": "SnapKitTests/testEdgesToMargins()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testGuideMakeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testGuideMakeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testHorizontalVerticalDirectionalEdges()",
+                    "nodeIdentifier": "SnapKitTests/testHorizontalVerticalDirectionalEdges()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  }
+                ],
+                "name": "SnapKitTests",
+                "nodeType": "Test Suite",
+                "result": "Passed"
+              }
+            ],
+            "name": "SnapKitTests",
+            "nodeType": "Unit test bundle",
+            "result": "Passed"
+          }
+        ],
+        "name": "SnapKit-Package",
+        "nodeType": "Test Plan",
+        "result": "Passed"
+      }
+    ],
+    "testPlanConfigurations": [
+      {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    ]
+  },
+  "second": {
+    "devices": [
+      {
+        "architecture": "arm64",
+        "deviceId": "example-simulator",
+        "deviceName": "iPhone",
+        "modelName": "iPhone 18 Pro",
+        "osBuildNumber": "24B8117",
+        "osVersion": "27.2",
+        "platform": "iOS Simulator"
+      }
+    ],
+    "testNodes": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "testHorizontalVerticalEdges()",
+                    "nodeIdentifier": "SnapKitTests/testHorizontalVerticalEdges()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testInsetsAsConstraintsConstant()",
+                    "nodeIdentifier": "SnapKitTests/testInsetsAsConstraintsConstant()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testLayoutGuideConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testLayoutGuideConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testMakeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testMakeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testMakeImpliedSuperviewConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testMakeImpliedSuperviewConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPrepareConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testPrepareConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPriorityShortcuts()",
+                    "nodeIdentifier": "SnapKitTests/testPriorityShortcuts()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPriorityStride()",
+                    "nodeIdentifier": "SnapKitTests/testPriorityStride()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testReactivateConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testReactivateConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testRemakeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testRemakeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testRemoveConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testRemoveConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testSetIsActivatedConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testSetIsActivatedConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testSizeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testSizeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testUpdateConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testUpdateConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testUpdateReferencedConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testUpdateReferencedConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  }
+                ],
+                "name": "SnapKitTests",
+                "nodeType": "Test Suite",
+                "result": "Passed"
+              }
+            ],
+            "name": "SnapKitTests",
+            "nodeType": "Unit test bundle",
+            "result": "Passed"
+          }
+        ],
+        "name": "SnapKit-Package",
+        "nodeType": "Test Plan",
+        "result": "Passed"
+      }
+    ],
+    "testPlanConfigurations": [
+      {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    ]
+  },
+  "overlap": {
+    "devices": [
+      {
+        "architecture": "arm64",
+        "deviceId": "example-simulator",
+        "deviceName": "iPhone",
+        "modelName": "iPhone 18 Pro",
+        "osBuildNumber": "24B8117",
+        "osVersion": "27.2",
+        "platform": "iOS Simulator"
+      }
+    ],
+    "testNodes": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "name": "testHorizontalVerticalDirectionalEdges()",
+                    "nodeIdentifier": "SnapKitTests/testHorizontalVerticalDirectionalEdges()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testInsetsAsConstraintsConstant()",
+                    "nodeIdentifier": "SnapKitTests/testInsetsAsConstraintsConstant()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testLayoutGuideConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testLayoutGuideConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testMakeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testMakeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testMakeImpliedSuperviewConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testMakeImpliedSuperviewConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPrepareConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testPrepareConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPriorityShortcuts()",
+                    "nodeIdentifier": "SnapKitTests/testPriorityShortcuts()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testPriorityStride()",
+                    "nodeIdentifier": "SnapKitTests/testPriorityStride()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testReactivateConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testReactivateConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testRemakeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testRemakeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testRemoveConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testRemoveConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testSetIsActivatedConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testSetIsActivatedConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testSizeConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testSizeConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testUpdateConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testUpdateConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  },
+                  {
+                    "name": "testUpdateReferencedConstraints()",
+                    "nodeIdentifier": "SnapKitTests/testUpdateReferencedConstraints()",
+                    "nodeType": "Test Case",
+                    "result": "Passed"
+                  }
+                ],
+                "name": "SnapKitTests",
+                "nodeType": "Test Suite",
+                "result": "Passed"
+              }
+            ],
+            "name": "SnapKitTests",
+            "nodeType": "Unit test bundle",
+            "result": "Passed"
+          }
+        ],
+        "name": "SnapKit-Package",
+        "nodeType": "Test Plan",
+        "result": "Passed"
+      }
+    ],
+    "testPlanConfigurations": [
+      {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    ]
+  }
+}

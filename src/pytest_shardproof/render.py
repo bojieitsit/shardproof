@@ -1,6 +1,9 @@
 from .verify import Summary
 
 MARKDOWN_FOOTER = "Distribution status is separate from the pytest exit status."
+XCODE_MARKDOWN_FOOTER = (
+    "Distribution status is separate from the xcodebuild exit status."
+)
 
 
 def metrics(s: Summary) -> dict:
@@ -16,14 +19,15 @@ def metrics(s: Summary) -> dict:
     }
 
 
-def terminal(s: Summary, *, show_ids: bool = True) -> str:
+def _outcomes(s: Summary, runner: str) -> str:
+    return f"{runner} outcomes: " + ", ".join(f"{n} {k}" for k, n in s.outcomes.items())
+
+
+def terminal(s: Summary, *, show_ids: bool = True, runner: str = "Pytest") -> str:
     lines = [f"Shardproof | Distribution: {s.status.upper()}", ""]
     lines += [f"  {key:<25}{value}" for key, value in metrics(s).items()]
     if s.outcomes:
-        lines.append("")
-        lines.append(
-            "Pytest outcomes: " + ", ".join(f"{n} {k}" for k, n in s.outcomes.items())
-        )
+        lines.extend(["", _outcomes(s, runner)])
     for reason in s.errors:
         lines.append(f"  ERROR  {reason}")
     if not show_ids:
@@ -47,7 +51,7 @@ def terminal(s: Summary, *, show_ids: bool = True) -> str:
     return "\n".join(lines)
 
 
-def markdown(s: Summary) -> str:
+def markdown(s: Summary, *, runner: str = "Pytest") -> str:
     rows = [
         "## Shardproof",
         "",
@@ -58,16 +62,11 @@ def markdown(s: Summary) -> str:
     ]
     rows += [f"| {key} | {value} |" for key, value in metrics(s).items()]
     if s.outcomes:
-        rows.extend(
-            [
-                "",
-                "Pytest outcomes: "
-                + ", ".join(f"{value} {key}" for key, value in s.outcomes.items()),
-            ]
-        )
+        rows.extend(["", _outcomes(s, runner)])
     if s.errors:
         rows.extend(
             ["", "Some reports are missing or invalid. Check the verification log."]
         )
-    rows.extend(["", MARKDOWN_FOOTER, ""])
+    footer = XCODE_MARKDOWN_FOOTER if runner == "Xcode" else MARKDOWN_FOOTER
+    rows.extend(["", footer, ""])
     return "\n".join(rows)

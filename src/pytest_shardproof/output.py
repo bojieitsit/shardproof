@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import argparse
+import json
+import unicodedata
+from dataclasses import asdict
+from pathlib import Path
+
+from .artifacts import validate_output, write_json, write_text
+from .render import MARKDOWN_FOOTER, XCODE_MARKDOWN_FOOTER, markdown, terminal
+from .verify import Summary
+
+SUMMARY_FORMAT = "shardproof.summary.v1"
+
+
+def normalized(path: Path) -> Path:
+    return Path(unicodedata.normalize("NFC", str(path.resolve())).casefold())
+
+
+def prepare_summaries(
+    inputs: list[Path], detail: Path | None, table: Path | None
+) -> None:
+    outputs = [path for path in (detail, table) if path is not None]
+    reserved = {normalized(path) for path in inputs}
+    for path in outputs:
+        validate_output(path)
+        key = normalized(path)
+        if any(parent in reserved for parent in key.parents):
+            raise ValueError("Write summaries outside the input paths")
+        if key in reserved or any(
+            path.exists() and other.exists() and path.samefile(other)
+            for other in inputs
+        ):
+            raise ValueError("Report and summary paths must be distinct")
+        reserved.add(key)
+        if not path.exists():
+            continue
+        if path == detail:
+            try:
+                previous = json.loads(path.read_text(encoding="utf-8"))
+            except (ValueError, RecursionError):
+                previous = None
+            owned = (
+                isinstance(previous, dict) and previous.get("format") == SUMMARY_FORMAT
+            )
+        else:
+            text = path.read_text(encoding="utf-8")
+            owned = text.startswith(
+                "## Shardproof\n\n**Distribution: "
+            ) and text.endswith((MARKDOWN_FOOTER + "\n", XCODE_MARKDOWN_FOOTER + "\n"))
+        if not owned:
+            raise ValueError(f"{path}: refusing to overwrite an unrelated file")
+    for path in outputs:
+        path.unlink(missing_ok=True)
+
+
+def publish_summary(args: argparse.Namespace, summary: Summary, runner: str) -> int:
+    print(terminal(summary, show_ids=not args.summary_only, runner=runner))
+    if args.json:
+        write_json(args.json, {"format": SUMMARY_FORMAT, **asdict(summary)})
+    if args.markdown:
+        write_text(args.markdown, markdown(summary, runner=runner))
+    if summary.status == "incomplete":
+        return 2
+    if summary.status == "mismatch":
+        if args.strict:
+            return 1
+        print("\nWarning only. Use --strict to fail on a mismatch.")
+    return 0
+
+
+def summary_options(run: argparse.ArgumentParser) -> None:
+    run.add_argument(
+        "--strict", action="store_true", help="Return 1 on a distribution mismatch."
+    )
+    run.add_argument(
+        "--json", type=Path, help="Write detailed JSON, including raw test IDs."
+    )
+    run.add_argument(
+        "--markdown", type=Path, help="Write a counts-only GitHub summary."
+    )
+    run.add_argument(
+        "--summary-only", action="store_true", help="Hide test IDs in terminal output."
+    )

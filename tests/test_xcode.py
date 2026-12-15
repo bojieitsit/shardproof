@@ -1,0 +1,253 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from pytest_shardproof.output import prepare_summaries
+from pytest_shardproof.xcode import verify_xcode
+
+EXPORTS = Path(__file__).resolve().parents[1] / "examples" / "ios" / "exports"
+PLAN = EXPORTS / "plan.json"
+CART = EXPORTS / "cart.json"
+SHIPPING = EXPORTS / "shipping.json"
+DRIFT = EXPORTS / "drift.json"
+
+
+def read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def run(
+    project: Path,
+    *results: Path,
+    code: int = 0,
+    plan: Path = PLAN,
+    strict: bool = True,
+    summary_only: bool = False,
+) -> str:
+    args = [
+        sys.executable,
+        "-m",
+        "pytest_shardproof",
+        "xcode",
+        "--plan",
+        str(plan),
+        "--shards",
+        "2",
+        "--results",
+        *map(str, results),
+        "--json",
+        "summary.json",
+        "--markdown",
+        "summary.md",
+    ]
+    if strict:
+        args.append("--strict")
+    if summary_only:
+        args.append("--summary-only")
+    result = subprocess.run(
+        args, cwd=project, check=False, capture_output=True, text=True, timeout=30
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == code, output
+    assert "Traceback" not in output
+    return output
+
+
+def test_xctest_and_parameterized_swift_testing_count_once(tmp_path: Path) -> None:
+    run(tmp_path, CART, SHIPPING)
+    summary = read(tmp_path / "summary.json")
+    assert summary["status"] == "passed"
+    assert summary["expected"] == summary["recorded"] == summary["unique"] == 4
+    assert summary["outcomes"] == {"passed": 4}
+
+
+def test_equal_totals_hide_a_missing_test_and_a_duplicate(tmp_path: Path) -> None:
+    missing = "CheckoutTests/ShippingTests/threshold()"
+    duplicate = "CheckoutTests/CartTests/testTwoItems()"
+    warning = run(tmp_path, CART, DRIFT, strict=False)
+    assert missing in warning and duplicate in warning
+    output = run(tmp_path, CART, DRIFT, code=1, summary_only=True)
+    summary = read(tmp_path / "summary.json")
+    assert summary["status"] == "mismatch"
+    assert summary["recorded"] == 4 and summary["unique"] == 3
+    assert summary["missing"] == [missing]
+    assert summary["duplicates"] == {duplicate: [1, 2]}
+    markdown = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    assert "xcodebuild" in markdown
+    for text in (output, markdown):
+        assert "MISMATCH" in text
+        assert "CheckoutTests" not in text
+
+
+def test_failed_and_skipped_tests_still_count_as_attempts(tmp_path: Path) -> None:
+    cart = read(CART)
+    root = cart["testNodes"][0]
+    bundle = root["children"][0]
+    suite = bundle["children"][0]
+    root["result"] = bundle["result"] = suite["result"] = "Failed"
+    first, second = suite["children"]
+    first["result"] = "Failed"
+    second["result"] = "Skipped"
+    path = tmp_path / "failed.json"
+    path.write_text(json.dumps(cart), encoding="utf-8")
+    run(tmp_path, path, SHIPPING)
+    summary = read(tmp_path / "summary.json")
+    assert summary["status"] == "passed"
+    assert summary["outcomes"] == {"failed": 1, "skipped": 1, "passed": 2}
+
+
+def assert_incomplete(project: Path, *reports: Path) -> None:
+    run(project, *reports, code=2)
+    summary = read(project / "summary.json")
+    assert summary["status"] == "incomplete"
+    assert summary["errors"] and summary["missing"] == []
+    assert "unknown" in (project / "summary.md").read_text(encoding="utf-8")
+
+
+def test_missing_reused_and_unreadable_reports_are_incomplete(tmp_path: Path) -> None:
+    assert_incomplete(tmp_path, CART)
+    assert_incomplete(tmp_path, CART, CART)
+    broken = tmp_path / "broken.json"
+    assert_incomplete(tmp_path, CART, broken)
+    broken.write_text("{", encoding="utf-8")
+    assert_incomplete(tmp_path, CART, broken)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("testNodes", "name", "OtherPlan"),
+        ("devices", "osVersion", "17.0"),
+        ("testPlanConfigurations", "configurationName", "OtherConfiguration"),
+        ("testNodes", "children", []),
+    ],
+)
+def test_incompatible_or_empty_reports_are_incomplete(
+    tmp_path: Path, section: str, key: str, value: str | list
+) -> None:
+    shipping = read(SHIPPING)
+    shipping[section][0][key] = value
+    altered = tmp_path / "altered.json"
+    altered.write_text(json.dumps(shipping), encoding="utf-8")
+    assert_incomplete(tmp_path, CART, altered)
+
+
+def test_xcode_repetitions_do_not_collapse_to_one_pass(tmp_path: Path) -> None:
+    cart = read(CART)
+    suite = cart["testNodes"][0]["children"][0]["children"][0]
+    suite["children"][0]["children"] = [
+        {"nodeType": "Repetition", "name": f"Repetition {i}", "result": "Passed"}
+        for i in (1, 2)
+    ]
+    repeated = tmp_path / "repeated.json"
+    repeated.write_text(json.dumps(cart), encoding="utf-8")
+    assert_incomplete(tmp_path, repeated, SHIPPING)
+
+
+def test_empty_enumeration_cannot_leave_stale_success(tmp_path: Path) -> None:
+    run(tmp_path, CART, SHIPPING)
+    plan = read(PLAN)
+    plan["values"][0]["enabledTests"] = []
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps(plan), encoding="utf-8")
+    run(tmp_path, CART, SHIPPING, plan=empty, code=2)
+    assert not (tmp_path / "summary.json").exists()
+    assert not (tmp_path / "summary.md").exists()
+
+
+def test_summaries_cannot_create_or_modify_result_bundles(tmp_path: Path) -> None:
+    bundle = tmp_path / "First.xcresult"
+    output = tmp_path / "first.xcresult" / "summary.json"
+    with pytest.raises(ValueError, match="outside"):
+        prepare_summaries([bundle], output, None)
+    assert not bundle.exists()
+    bundle.mkdir()
+    with pytest.raises(ValueError, match="outside"):
+        prepare_summaries([bundle], None, bundle / "summary.md")
+    assert not list(bundle.iterdir())
+
+
+def test_identical_method_names_in_separate_targets(tmp_path: Path) -> None:
+    plan = read(PLAN)
+    enabled = plan["values"][0]["enabledTests"]
+    enabled[2:] = [
+        {"identifier": case["identifier"].replace("CheckoutTests/", "OtherTests/")}
+        for case in enabled[:2]
+    ]
+    other = read(CART)
+    other["devices"][0]["deviceId"] = "another-machine"
+    bundle = other["testNodes"][0]["children"][0]
+    bundle["name"] = "OtherTests"
+    bundle.pop("nodeIdentifierURL")
+    for node in bundle["children"][0]["children"]:
+        node.pop("nodeIdentifierURL")
+    new_plan, result = tmp_path / "plan.json", tmp_path / "other.json"
+    new_plan.write_text(json.dumps(plan), encoding="utf-8")
+    result.write_text(json.dumps(other), encoding="utf-8")
+    assert verify_xcode(new_plan, 2, [CART, result]).status == "passed"
+
+
+def test_bundle_reader_handles_spaces_and_errors(tmp_path: Path, monkeypatch) -> None:
+    bundle = tmp_path / "UI tests.xcresult"
+    bundle.mkdir()
+
+    def export(command, **kwargs):
+        assert command == [
+            "xcrun",
+            "xcresulttool",
+            "get",
+            "test-results",
+            "tests",
+            "--path",
+            str(bundle.resolve()),
+        ]
+        return subprocess.CompletedProcess(command, 0, stdout=CART.read_bytes())
+
+    monkeypatch.setattr(subprocess, "run", export)
+    assert verify_xcode(PLAN, 2, [bundle, SHIPPING]).status == "passed"
+
+    def unavailable(*args, **kwargs):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(subprocess, "run", unavailable)
+    summary = verify_xcode(PLAN, 2, [bundle, SHIPPING])
+    assert summary.status == "incomplete" and not summary.missing
+
+
+def test_standalone_archive_runs_without_site_packages(tmp_path: Path) -> None:
+    script = EXPORTS.parents[2] / "scripts" / "build_xcode.py"
+    subprocess.run([sys.executable, "-IS", str(script)], cwd=tmp_path, check=True)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-IS",
+            "dist/shardproof-xcode.pyz",
+            "--plan",
+            str(PLAN),
+            "--shards",
+            "2",
+            "--results",
+            str(CART),
+            str(DRIFT),
+            "--strict",
+        ],
+        cwd=tmp_path,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1 and "MISMATCH" in result.stdout, result.stderr
+    replay = subprocess.run(
+        [sys.executable, "-IS", "dist/shardproof-xcode.pyz", "--demo"],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "31 unique tests" in replay.stdout
+    assert "30" in replay.stdout and "MISMATCH" in replay.stdout
+    assert "testHorizontalVerticalEdges()" in replay.stdout
+    assert "testHorizontalVerticalDirectionalEdges()" in replay.stdout

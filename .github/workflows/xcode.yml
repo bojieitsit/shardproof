@@ -1,0 +1,70 @@
+name: Xcode action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Stage exported Xcode reports
+        run: cp -R examples/ios/exports "Test Results"
+      - name: Verify the complete split
+        id: clean
+        uses: ./
+        with:
+          plan: Test Results/plan.json
+          shards: 2
+          results: |
+            Test Results/cart.json
+            Test Results/shipping.json
+          strict: true
+      - name: Warn about a missing and a duplicate function
+        id: warn
+        uses: ./
+        with:
+          plan: Test Results/plan.json
+          shards: 2
+          results: |
+            Test Results/cart.json
+            Test Results/drift.json
+      - name: Require strict verification to reject overlap
+        id: overlap
+        continue-on-error: true
+        uses: ./
+        with:
+          plan: Test Results/plan.json
+          shards: 2
+          results: |
+            Test Results/cart.json
+            Test Results/drift.json
+          strict: true
+      - name: Require a missing report to fail even in warning mode
+        id: partial
+        continue-on-error: true
+        uses: ./
+        with:
+          plan: Test Results/plan.json
+          shards: 2
+          results: Test Results/cart.json
+      - name: Assert all four verdicts
+        env:
+          CLEAN: ${{ steps.clean.outcome }}/${{ steps.clean.outputs.status }}/${{ steps.clean.outputs.exit-code }}
+          WARN: ${{ steps.warn.outcome }}/${{ steps.warn.outputs.status }}/${{ steps.warn.outputs.exit-code }}
+          OVERLAP: ${{ steps.overlap.outcome }}/${{ steps.overlap.outputs.status }}/${{ steps.overlap.outputs.exit-code }}
+          PARTIAL: ${{ steps.partial.outcome }}/${{ steps.partial.outputs.status }}/${{ steps.partial.outputs.exit-code }}
+        run: |
+          test "$CLEAN" = success/passed/0
+          test "$WARN" = success/mismatch/0
+          test "$OVERLAP" = failure/mismatch/1
+          test "$PARTIAL" = failure/incomplete/2

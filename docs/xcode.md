@@ -1,0 +1,93 @@
+# Check XCTest and Swift Testing jobs
+
+Use this preview when separate `xcodebuild` jobs should cover one test plan exactly once. Keep your existing splitter. Shardproof compares the enabled test functions in a full enumeration with the functions recorded in each job's result bundle. It runs locally and requires no app dependency, test observer or signing change.
+
+## Install on macOS
+
+```bash
+brew tap bojieitsit/shardproof https://github.com/bojieitsit/shardproof.git
+brew install bojieitsit/shardproof/shardproof-xcode
+shardproof-xcode --demo
+```
+
+The demo replays sanitized local SnapKit results offline and exits successfully when it catches the deliberate overlap. The formula uses the Python interpreter supplied with Apple's developer tools. To check a suite in GitHub Actions, [add a verification step](github-actions-xcode.md) after collecting the test artifacts.
+
+## Other installation options
+
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0a4/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0a4/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+
+## Try it in a checkout
+
+From the repository root, build the checker and try the mixed XCTest and Swift Testing exports.
+
+```bash
+python3 scripts/build_xcode.py
+reports=examples/ios/exports
+python3 dist/shardproof-xcode.pyz --plan "$reports/plan.json" --shards 2 \
+  --results "$reports/cart.json" "$reports/shipping.json" --strict
+```
+
+Expect four unique test IDs and exit code 0. Now substitute the output of a job that used an overlapping selector.
+
+```bash
+python3 dist/shardproof-xcode.pyz --plan "$reports/plan.json" --shards 2 \
+  --results "$reports/cart.json" "$reports/drift.json" --strict
+```
+
+Both jobs passed two functions. Verification exits with code 1. `CheckoutTests/ShippingTests/threshold()` is missing, and `CheckoutTests/CartTests/testTwoItems()` ran twice. These are sanitized [iOS simulator exports](../examples/ios/README.md) from a small checkout suite using both frameworks.
+
+## Check your project
+
+**1. Enumerate once.** Use the same build, scheme, test plan, configuration and destination as your jobs. Keep filters shared by every job. Leave out shard-specific selectors. For example, from a project with an `App` scheme and a simulator selected in `SIMULATOR_UDID`, run the following command.
+
+```bash
+xcodebuild test -scheme App -destination "id=$SIMULATOR_UDID" \
+  -enumerate-tests -test-enumeration-style flat \
+  -test-enumeration-format json -test-enumeration-output-path "$PWD/plan.json"
+```
+
+Use `test-without-building` if you already have test products from `build-for-testing`. A `.xctestplan` file describes configuration and cannot substitute for the enumerated IDs.
+
+**2. Keep the results.** Add `-resultBundlePath "$PWD/first.xcresult"` to the first test job and use a distinct fresh path for each remaining job. Retain the original exit status of every `xcodebuild` command, even when you upload results after a failure.
+
+**3. Compare the jobs.** Download the plan and all results from this CI attempt. Set `--shards` to the expected job count from the CI matrix. Result paths are numbered from 1 in the order supplied.
+
+```bash
+shardproof-xcode --plan plan.json --shards 2 \
+  --results first.xcresult second.xcresult --strict \
+  --json detail.json --markdown summary.md
+```
+
+On macOS, the checker invokes [Apple's xcresulttool](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference). To verify on another platform or avoid transferring bundles, export one JSON file per job on its Mac and pass the JSON paths to `--results`.
+
+```bash
+xcrun xcresulttool get test-results tests --path first.xcresult > first.json
+```
+
+| Verdict | Default | With `--strict` | Meaning |
+| --- | ---: | ---: | --- |
+| PASSED | 0 | 0 | Every planned ID has one recorded attempt. |
+| MISMATCH | 0 | 1 | Results show missing, unexpected or repeated IDs. |
+| INCOMPLETE | 2 | 2 | Results are absent, unreadable or incompatible. The missing count is unknown. |
+
+Invalid arguments or an unusable plan exit with code 2. Use `--summary-only` for counts in public logs. The Markdown summary omits test IDs. Treat raw exports, bundles and detailed JSON as private artifacts.
+
+## What the preview checks
+
+- Tested locally with Xcode 27.2 on the iOS 27.2 simulator. The input is a single flat plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
+- The identity is the bundle name plus the case's `nodeIdentifier`. Swift display names can differ from function names. A [parameterized test](https://developer.apple.com/documentation/testing/parameterizedtesting) counts once per function, including its argument labels. Missing individual argument values are outside this check.
+- Passed, failed, skipped and expected failures all count as attempts. Always require the original test jobs. A successful distribution check can contain a test failure.
+- Run separate checks for each matrix configuration. Explicit repetitions, retry nodes and multi-destination reports produce `INCOMPLETE`. Do not merge bundles before verification.
+- Xcode exports do not bind a job to a specific Shardproof run. Store artifacts by commit, run and attempt. The checker cannot prove freshness, detect every interruption or identify tests excluded from the full enumeration.
+
+## Local experiment with SnapKit
+
+We ran the unchanged Swift package sources and tests from [SnapKit 5.7.1](https://github.com/SnapKit/SnapKit/tree/2842e6e84e82eb9a8dac0100ca90d9444b0307f4) on an iPhone 18 Pro simulator. The `SnapKit-Package` scheme enumerated 31 test functions. An unsplit run passed all 31.
+
+| Selection from the flat list, numbered from 1 | Job 1 | Job 2 | Total passes | Unique IDs |
+| --- | --- | --- | ---: | ---: |
+| Control | 1–16 | 17–31 | 31 | 31 |
+| Deliberate overlap | 1–16 | 16 and 18–31 | 31 | 30 |
+
+We replaced [testHorizontalVerticalEdges()](https://github.com/SnapKit/SnapKit/blob/2842e6e84e82eb9a8dac0100ca90d9444b0307f4/Tests/SnapKitTests/Tests.swift#L63) in the second job with [testHorizontalVerticalDirectionalEdges()](https://github.com/SnapKit/SnapKit/blob/2842e6e84e82eb9a8dac0100ca90d9444b0307f4/Tests/SnapKitTests/Tests.swift#L83) from the first. The raw XCTest logs independently confirmed the exact missing and duplicate IDs. We chose the selectors for this experiment. We have no evidence of a fault in SnapKit's own CI.

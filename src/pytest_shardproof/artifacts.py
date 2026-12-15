@@ -1,14 +1,15 @@
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import platform
 import subprocess
 from dataclasses import asdict, dataclass
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
-
-import pytest
 
 SCHEMA = 1
 
@@ -35,7 +36,7 @@ def context() -> dict[str, str]:
         "revision": revision_id(),
         "python": platform.python_implementation() + "-" + platform.python_version(),
         "platform": platform.system() + "-" + platform.machine(),
-        "pytest": pytest.__version__,
+        "pytest": version("pytest"),
         "ci_run": os.getenv("GITHUB_RUN_ID", ""),
         "ci_attempt": os.getenv("GITHUB_RUN_ATTEMPT", ""),
     }
@@ -72,20 +73,24 @@ def _unique_keys(pairs: list[tuple]) -> dict:
     return obj
 
 
+def parse_object(text: str) -> dict:
+    try:
+        data = json.loads(text, object_pairs_hook=_unique_keys)
+    except (ValueError, RecursionError) as error:
+        raise ValueError("Invalid JSON") from error
+    if isinstance(data, dict):
+        return data
+    raise ValueError("Expected a JSON object")
+
+
 def read_artifact(path: Path) -> dict:
     if not path.is_file():
         raise ValueError(f"{path}: expected a regular file")
     try:
-        data = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys
-        )
-    except (ValueError, RecursionError) as error:
+        data = parse_object(path.read_text(encoding="utf-8"))
+    except ValueError as error:
         raise ValueError(f"{path}: invalid JSON") from error
-    if (
-        not isinstance(data, dict)
-        or type(data.get("schema")) is not int
-        or data["schema"] != SCHEMA
-    ):
+    if type(data.get("schema")) is not int or data["schema"] != SCHEMA:
         raise ValueError(f"{path}: unsupported artifact schema")
     return data
 

@@ -1,0 +1,19 @@
+name: Checkout
+targets:
+  CheckoutTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.shardproof.CheckoutTests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "6.0"
+schemes:
+  Checkout:
+    build:
+      targets:
+        CheckoutTests: [test]
+    test:
+      targets:
+        - CheckoutTests

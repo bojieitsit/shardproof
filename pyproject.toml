@@ -4,10 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pytest-shardproof"
-version = "0.1.0a3"
-description = "Shardproof detects missing and duplicate tests across pytest jobs"
+dynamic = ["version"]
+description = "Detect missing and duplicate tests across pytest and Xcode jobs"
 readme = "docs/pypi.md"
-keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist"]
+keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest"]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
@@ -33,6 +33,9 @@ shardproof = "pytest_shardproof.cli:main"
 
 [project.entry-points.pytest11]
 shardproof = "pytest_shardproof.plugin"
+
+[tool.hatch.version]
+path = "src/pytest_shardproof/__init__.py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,72 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "example-simulator",
+      "deviceName": "iPhone",
+      "modelName": "iPhone 18 Pro",
+      "osBuildNumber": "24B8117",
+      "osVersion": "27.2",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "name": "Free shipping starts at $50",
+                  "nodeIdentifier": "ShippingTests/threshold()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/ShippingTests/threshold()",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "1000",
+                      "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/ShippingTests/paidShipping(cents:)?args=40510175845988f13f6162ed8526f0b09f73384467fa855e1e79b44a56562a58",
+                      "nodeType": "Arguments",
+                      "result": "Passed"
+                    },
+                    {
+                      "name": "4999",
+                      "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/ShippingTests/paidShipping(cents:)?args=5343f4c9e3a3d41e260befe71a0c1d1f581a7edeeb3de0570f2bff43f82ed905",
+                      "nodeType": "Arguments",
+                      "result": "Passed"
+                    }
+                  ],
+                  "name": "Smaller orders pay for shipping",
+                  "nodeIdentifier": "ShippingTests/paidShipping(cents:)",
+                  "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/ShippingTests/paidShipping(cents:)",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "Shipping",
+              "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests/ShippingTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "CheckoutTests",
+          "nodeIdentifierURL": "test://com.apple.xcode/Checkout/CheckoutTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "Checkout",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

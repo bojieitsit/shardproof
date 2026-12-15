@@ -8,14 +8,14 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include OS, Python, pytest, pytest-shardproof, splitter and worker versions.
+      description: Include your OS, Shardproof version and test runner. For Xcode, include the Xcode version and destination. For pytest, include Python, pytest, splitter and worker versions.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: Include the smallest possible suite and the collect, record and verify commands.
+      description: Include the smallest possible suite and commands. For Xcode, use sanitized JSON excerpts and keep raw result bundles private.
     validations:
       required: true
   - type: textarea

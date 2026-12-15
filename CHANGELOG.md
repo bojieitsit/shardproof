@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0a4
+
+- Check XCTest and Swift Testing jobs with `shardproof xcode`. Compare a flat test enumeration with independent `.xcresult` bundles or exported JSON.
+- Install the standalone checker with Homebrew or use the [GitHub Action](docs/github-actions-xcode.md). Both work without pytest.
+- Replay a [mixed iOS test suite](examples/ios/README.md) and see how a deliberate overlap in a local SnapKit run preserved all 31 passes.
+
 ## 0.1.0a3
 
 - Fix false `INCOMPLETE` results for pytest 9 subtests in serial and local xdist runs. Each collected parent counts once, and failed subtests contribute to its outcome.

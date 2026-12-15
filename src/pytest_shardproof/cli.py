@@ -1,18 +1,17 @@
 import argparse
 import glob
-import json
 import sys
-import unicodedata
 from dataclasses import asdict
-from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 
-from .artifacts import Manifest, read_artifact, validate_output, write_json, write_text
+from . import __version__
+from .artifacts import Manifest, read_artifact, validate_output, write_json
 from .demo import demo
-from .render import MARKDOWN_FOOTER, markdown, terminal
+from .output import prepare_summaries, publish_summary, summary_options
 from .verify import verify
+from .xcode import configure_xcode
 
 
 class Collection:
@@ -54,47 +53,6 @@ def collect(args: argparse.Namespace) -> int:
     return 0
 
 
-SUMMARY_FORMAT = "shardproof.summary.v1"
-
-
-def prepare_summaries(
-    inputs: list[Path], detail: Path | None, table: Path | None
-) -> None:
-    def normalized(path: Path) -> str:
-        return unicodedata.normalize("NFC", str(path.resolve())).casefold()
-
-    outputs = [path for path in (detail, table) if path is not None]
-    reserved = {normalized(path) for path in inputs}
-    for path in outputs:
-        validate_output(path)
-        key = normalized(path)
-        if key in reserved or any(
-            path.exists() and other.exists() and path.samefile(other)
-            for other in inputs
-        ):
-            raise ValueError("Report and summary paths must be distinct")
-        reserved.add(key)
-        if not path.exists():
-            continue
-        if path == detail:
-            try:
-                previous = json.loads(path.read_text(encoding="utf-8"))
-            except (ValueError, RecursionError):
-                previous = None
-            owned = (
-                isinstance(previous, dict) and previous.get("format") == SUMMARY_FORMAT
-            )
-        else:
-            text = path.read_text(encoding="utf-8")
-            owned = text.startswith(
-                "## Shardproof\n\n**Distribution: "
-            ) and text.endswith(MARKDOWN_FOOTER + "\n")
-        if not owned:
-            raise ValueError(f"{path}: refusing to overwrite an unrelated file")
-    for path in outputs:
-        path.unlink(missing_ok=True)
-
-
 def check(args: argparse.Namespace) -> int:
     paths = []
     errors = []
@@ -115,29 +73,15 @@ def check(args: argparse.Namespace) -> int:
             reports.append(read_artifact(path))
         except (OSError, ValueError) as error:
             errors.append(str(error))
-    summary = verify(plan, reports, errors)
-    print(terminal(summary, show_ids=not args.summary_only))
-    if args.json:
-        write_json(args.json, {"format": SUMMARY_FORMAT, **asdict(summary)})
-    if args.markdown:
-        write_text(args.markdown, markdown(summary))
-    if summary.status == "incomplete":
-        return 2
-    if summary.status == "mismatch":
-        if args.strict:
-            return 1
-        print("\nWarning only. Use --strict to fail on a mismatch.")
-    return 0
+    return publish_summary(args, verify(plan, reports, errors), "Pytest")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof",
-        description="Shardproof checks for missing and duplicate tests across pytest jobs.",
+        description="Check for missing and duplicate tests across pytest or Xcode jobs.",
     )
-    parser.add_argument(
-        "--version", action="version", version=version("pytest-shardproof")
-    )
+    parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
     example = sub.add_parser(
         "demo", help="Reproduce a hidden missing test in a temporary project."
@@ -167,19 +111,13 @@ def main() -> int:
     run.add_argument(
         "--reports", required=True, nargs="+", help="Report paths or glob patterns."
     )
-    run.add_argument(
-        "--strict", action="store_true", help="Return 1 on a distribution mismatch."
-    )
-    run.add_argument(
-        "--json", type=Path, help="Write detailed JSON, including raw node IDs."
-    )
-    run.add_argument(
-        "--markdown", type=Path, help="Write a counts-only GitHub summary."
-    )
-    run.add_argument(
-        "--summary-only", action="store_true", help="Hide test IDs in terminal output."
-    )
+    summary_options(run)
     run.set_defaults(func=check)
+    xcode = sub.add_parser(
+        "xcode",
+        help="Check XCTest and Swift Testing jobs against an Xcode enumeration.",
+    )
+    configure_xcode(xcode)
     args = parser.parse_args()
     if args.command == "collect" and args.pytest_args[:1] == ["--"]:
         args.pytest_args = args.pytest_args[1:]
