@@ -4,7 +4,7 @@ Run Shardproof once after all test jobs finish. The action compares the enabled 
 
 ## Try it without an app
 
-The [demo workflow](../.github/workflows/try-xcode.yml) uses the published **v0.1.0b1** action and [recorded UI test results](../examples/ios-ui/README.md) from Xcode 27.3. It runs on Linux and checks out only the public sample files. It does not build your app or run your tests.
+The [demo workflow](../.github/workflows/try-xcode.yml) uses [Shardproof for Xcode](https://github.com/bojieitsit/shardproof-action) and [recorded UI test results](../examples/ios-ui/README.md) from Xcode 27.3. It runs on Linux and checks out only the public sample files. It does not build your app or run your tests.
 
 You can [view the demo runs](https://github.com/bojieitsit/shardproof/actions/workflows/try-xcode.yml) or run a copy yourself.
 
@@ -26,7 +26,7 @@ For your suite, use the verification step below with your own reports. Leave out
 With the plan and the two result files in your workspace, add this step to the verification job.
 
 ```yaml
-- uses: bojieitsit/shardproof@v0.1.0b1
+- uses: bojieitsit/shardproof-action@v0.1.0-beta.1
   id: distribution
   with:
     plan: plan.json
@@ -36,6 +36,8 @@ With the plan and the two result files in your workspace, add this step to the v
       second.json
     strict: true
 ```
+
+The action packages the verifier from Shardproof 0.1.0b1. Existing workflows using `bojieitsit/shardproof@v0.1.0b1` still work. To switch, change only the `uses` line. The full example below pins the same action by commit.
 
 Supply one literal path per line, in shard order. Paths may contain spaces. Shardproof numbers the jobs from 1. Set `shards` from the planned matrix size so a lost artifact cannot silently reduce the required count. On macOS with Xcode, you can pass separate `.xcresult` bundle paths directly. For a Linux verification job, export each bundle on its originating Mac.
 
@@ -89,7 +91,7 @@ verify:
       with:
         pattern: xcode-shard-${{ github.run_attempt }}-*
         path: results
-    - uses: bojieitsit/shardproof@v0.1.0b1
+    - uses: bojieitsit/shardproof-action@d1616336bf5043cbd9a2bc4f86e6506ae73484e0
       id: distribution
       with:
         plan: expected/plan.json

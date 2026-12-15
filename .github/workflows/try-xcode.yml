@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Check the empty cart and the button tap
         id: control
-        uses: bojieitsit/shardproof@79e1668fc016850e0cfa1201c177c317ed0d1731
+        uses: bojieitsit/shardproof-action@d1616336bf5043cbd9a2bc4f86e6506ae73484e0
         with:
           plan: examples/ios-ui/exports/plan.json
           shards: 2
@@ -30,7 +30,7 @@ jobs:
             examples/ios-ui/exports/add.json
       - name: Check two jobs that both tested the empty cart
         id: overlap
-        uses: bojieitsit/shardproof@79e1668fc016850e0cfa1201c177c317ed0d1731
+        uses: bojieitsit/shardproof-action@d1616336bf5043cbd9a2bc4f86e6506ae73484e0
         with:
           plan: examples/ios-ui/exports/plan.json
           shards: 2
