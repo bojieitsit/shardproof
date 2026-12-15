@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shardproof — Find missing and duplicate tests in Xcode and pytest</title>
-  <meta name="description" content="Check that every planned test ran exactly once across CI jobs. Try an interactive test split, then verify Xcode or pytest reports locally with Shardproof.">
+  <title>Shardproof — Check Xcode, pytest and JUnit XML reports</title>
+  <meta name="description" content="Find missing and duplicate tests across Xcode or pytest jobs. Check existing JUnit XML reports for overlap offline, without rerunning tests.">
   <meta name="theme-color" content="#0c141e">
   <meta property="og:title" content="Shardproof — Every test. Exactly once.">
-  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Try an interactive split in your browser.">
+  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Find overlap in existing JUnit XML reports.">
   <meta property="og:image" content="https://bojieitsit.github.io/shardproof/social-preview.png">
   <meta property="og:url" content="https://bojieitsit.github.io/shardproof/">
   <meta property="og:type" content="website">
@@ -36,7 +36,7 @@
   <header id="top">
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
-      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b3" aria-label="v0.1.0b3 release notes">v0.1.0b3</a>
+      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b4" aria-label="v0.1.0b4 release notes">v0.1.0b4</a>
       <div class="navlinks">
         <a href="#demo">Demo</a>
         <a href="#examples">Examples</a>
@@ -50,7 +50,7 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode and pytest jobs, even when every CI check is green.</p>
+        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Find overlap in <a href="#install" id="try-junit">JUnit XML reports</a> without rerunning tests.</p>
         <div class="cta">
           <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
@@ -188,8 +188,13 @@
     </section>
     <section id="examples" class="section" aria-labelledby="examples-title">
       <h2 id="examples-title">What the counts miss</h2>
-      <p>We introduced an overlap in local runs of three open-source projects. Each run kept its original total.</p>
+      <p>We checked LiteLLM’s public CI reports and deliberately introduced overlap in three local experiments.</p>
       <div class="examples">
+        <a href="https://github.com/BerriAI/litellm/issues/58805">
+          <div><h3>LiteLLM</h3><span>JUnit XML</span></div>
+          <p>Across 53 Python 3.12 reports, <b>2,284 test IDs</b> appeared in two jobs each.</p>
+          <svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
         <a href="https://github.com/bojieitsit/shardproof#swift-atomics-on-an-iphone-simulator">
           <div><h3>Swift Atomics</h3><span>XCTest</span></div>
           <p>Switching one selector from Int32 to Int16 left <b>1,971 unique tests</b> in 1,972 passes.</p>
@@ -210,14 +215,16 @@
     <section class="section start" id="install" aria-labelledby="start-title">
       <div>
         <h2 id="start-title">Run it locally</h2>
-        <p id="install-detail">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
+        <p id="install-detail" aria-live="polite">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
       </div>
       <div class="terminal">
         <div class="bar">
           <div class="options" role="group" aria-label="Choose your test environment" hidden>
             <button type="button" data-env="xcode" aria-pressed="true">Xcode</button>
             <button type="button" data-env="pytest" aria-pressed="false">pytest</button>
+            <button type="button" data-env="junit" aria-pressed="false">JUnit XML</button>
             <button type="button" data-env="actions" aria-pressed="false">GitHub Actions</button>
           </div>
           <button id="copy-code" aria-label="Copy commands" title="Copy commands" type="button" hidden><svg aria-hidden="true"><use href="#copy"/></svg></button>
@@ -226,7 +233,8 @@
         <pre tabindex="0" aria-label="Commands"><code id="commands">brew tap bojieitsit/shardproof https://github.com/bojieitsit/shardproof.git
 brew install bojieitsit/shardproof/shardproof-xcode
 shardproof-xcode --demo</code></pre>
-        <noscript><a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
+        <div id="junit-cli" hidden>With the Python package installed<code>shardproof junit --reports first.xml second.xml --shards 2</code></div>
+        <noscript><a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
       </div>
     </section>
   </main>

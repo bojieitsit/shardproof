@@ -155,15 +155,22 @@ function setupInstall() {
   const feedback = select("#copy-result")
   const guide = select("#guide")
   const detail = select("#install-detail")
+  const download = select("#download")
+  const release = select(".version").textContent
   const choices = {
-    xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href],
+    xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href, "shardproof-xcode.pyz"],
     pytest: [
-      'python -m pip install "pytest-shardproof[parallel]==0.1.0b3"\nshardproof demo --all --xdist',
+      `python -m pip install "pytest-shardproof[parallel]==${release.slice(1)}"\nshardproof demo --all --xdist`,
       "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
       "pytest guide", "https://github.com/bojieitsit/shardproof#check-a-suite"
     ],
+    junit: [
+      "python3 -IS shardproof-junit.pyz \\\n  --shards 2 \\\n  --reports first.xml second.xml",
+      "Save the checker alongside two reports from the same run. Use Python 3.9+ to find IDs in both files. Tests absent from every report remain invisible.",
+      "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
+    ],
     actions: [
-      "- uses: bojieitsit/shardproof@v0.1.0b3\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true",
+      `- uses: bojieitsit/shardproof@${release}\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true`,
       "Add this step after downloading the Xcode plan and both job reports. Keep the original test jobs required.",
       "GitHub Actions guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md"
     ]
@@ -177,16 +184,23 @@ function setupInstall() {
   for (const option of all("[data-env]")) {
     option.addEventListener("click", () => {
       clearFeedback()
-      const [code, text, label, url] = choices[option.dataset.env]
+      const [code, text, label, url, archive] = choices[option.dataset.env]
       for (const item of all("[data-env]")) item.setAttribute("aria-pressed", String(item === option))
       commands.textContent = code
       commands.parentElement.scrollLeft = 0
       detail.textContent = text
       guide.replaceChildren(label, icon("external"))
       guide.href = url
+      download.hidden = !archive
+      if (archive) {
+        download.href = `https://github.com/bojieitsit/shardproof/releases/download/${release}/${archive}`
+        download.textContent = "Download " + archive
+      }
+      select("#junit-cli").hidden = option.dataset.env !== "junit"
       select("#start-title").textContent = option.dataset.env === "actions" ? "Check your CI" : "Run it locally"
     })
   }
+  select("#try-junit").addEventListener("click", () => select('[data-env="junit"]').click())
   copy.addEventListener("click", async () => {
     clearFeedback()
     const code = commands.textContent
