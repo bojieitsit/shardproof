@@ -31,6 +31,8 @@ Use matching device models, architectures, OS versions and test configurations. 
 
 ## pytest
 
+If report files live outside the checkout, pass paths as `--shardproof-manifest="$PLAN"` and `--shardproof-output="$REPORT"`. Check that pytest uses the same root directory for collection and recording.
+
 Use the project's Python 3.11+ test environment. Install `pytest-shardproof==0.1.0b3` if needed. The `parallel` extra includes pytest-split and pytest-xdist. The example uses two existing pytest-split groups in the same environment.
 
 ```bash

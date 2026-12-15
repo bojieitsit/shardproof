@@ -11,6 +11,21 @@ python -m pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardpro
 
 If your suite uses a src layout, install your project in the test environment first. Run `python -m pytest --collect-only` with the same shared selectors to inspect what pytest sees.
 
+## Pytest selects extra files when the plan lives outside the project
+
+Compare the `rootdir` and `testpaths` lines in the collection and test logs. On pytest 9.1.1 and 9.2.0, passing an existing external manifest path as a separate argument could move the root directory up a level. In a project configured with `testpaths = tests`, that also picked up a test under `docs/` and changed the IDs of the original tests.
+
+Run each command from the project root. Keep artifacts inside the checkout or attach external paths to their flags with `=`. For example, with `ARTIFACTS` set to a fresh directory outside your checkout, collect the full plan and record the first of two jobs like this.
+
+```bash
+shardproof collect --shards 2 --output "$ARTIFACTS/plan.json"
+python -m pytest --splits 2 --group 1 \
+  --shardproof-manifest="$ARTIFACTS/plan.json" \
+  --shardproof-output="$ARTIFACTS/first.json"
+```
+
+Give the second job the same plan and its own output path. Keep the same working directory and selection settings in both jobs.
+
 ## Pytest does not recognize --shardproof-output
 
 Check `python -m pip show pytest-shardproof` in the interpreter that launches the tests. With plugin autoload disabled, add `-p shardproof` to the recording commands. Also load your splitter and workers explicitly if needed.
