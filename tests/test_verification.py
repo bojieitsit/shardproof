@@ -5,6 +5,7 @@ from dataclasses import asdict
 import pytest
 
 from pytest_shardproof.artifacts import Manifest, read_artifact, write_json
+from pytest_shardproof.plugin import _recorded_id
 from pytest_shardproof.render import (
     MARKDOWN_FOOTER,
     XCODE_MARKDOWN_FOOTER,
@@ -32,6 +33,17 @@ def report(plan, *nodes):
             for phase in ("setup", "call", "teardown")
         ],
     }
+
+
+@pytest.mark.xdist_group("local")
+@pytest.mark.xdist_group(name="db")
+def test_loadgroup_only_removes_known_scheduling_suffixes(request):
+    original = "test.py::test_user[first@second]"
+    for suffix in ("@db", "@db_local"):
+        assert _recorded_id(request.node, original, original + suffix) == original
+    for suffix in ("@changed", "@db@changed", "@db_other", "_changed"):
+        changed = original + suffix
+        assert _recorded_id(request.node, original, changed) == changed
 
 
 def test_repeats_are_distinct_from_cross_shard_duplicates(plan):

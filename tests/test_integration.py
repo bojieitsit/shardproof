@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import subprocess
@@ -126,7 +127,43 @@ def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
     assert summary["duplicates"] == {}
 
 
-@pytest.mark.skipif(pytest.version_tuple < (9,), reason="Requires pytest 9")
+def test_loadgroup_preserves_ids_and_detects_overlap(project: Path) -> None:
+    collect(
+        project,
+        """
+import pytest
+
+@pytest.mark.xdist_group(name="db")
+@pytest.mark.xdist_group("local")
+@pytest.mark.parametrize("name", ["first@second", "next"])
+def test_user(name):
+    assert name
+
+@pytest.mark.xdist_group("net")
+def test_network(): pass
+
+def test_other(): pass
+""",
+    )
+    workers = ("-n", "2", "--dist=loadgroup")
+    first = record(project, 1, *workers, "--splits=2", "--group=1")
+    second = record(project, 2, *workers, "--splits=2", "--group=2")
+    assert verify(project, first, second)["status"] == "passed"
+    duplicate = "test_cases.py::test_user[first@second]"
+    record(project, 2, *workers, duplicate, "test_cases.py::test_other")
+    summary = verify(project, first, second, code=1)
+    assert summary["duplicates"] == {duplicate: [1, 2]}
+    assert summary["missing"] == ["test_cases.py::test_network"]
+    assert summary["unexpected"] == []
+
+
+requires_subtests = pytest.mark.skipif(
+    pytest.version_tuple < (9,) and importlib.util.find_spec("pytest_subtests") is None,
+    reason="Requires pytest 9 or pytest-subtests",
+)
+
+
+@requires_subtests
 @pytest.mark.parametrize("workers", [(), ("-n", "2")], ids=["serial", "xdist"])
 def test_subtests_belong_to_their_parent_attempt(project: Path, workers: tuple) -> None:
     collect(
@@ -166,7 +203,7 @@ class TestNumbers(unittest.TestCase):
     assert summary["outcomes"] == {"passed": 1, "failed": 2}
 
 
-@pytest.mark.skipif(pytest.version_tuple < (9,), reason="Requires pytest 9")
+@requires_subtests
 def test_subtest_failures_in_fixtures(project: Path) -> None:
     collect(
         project,
@@ -298,6 +335,44 @@ def test_fail_fast_is_incomplete(project: Path) -> None:
     result = verify(project, first, code=2)
     assert result["status"] == "incomplete"
     assert result["missing"] == []
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_early_exit_is_incomplete_even_with_full_coverage(
+    project: Path, code: int
+) -> None:
+    collect(
+        project,
+        f"""
+import pytest
+
+def test_start(): pass
+
+@pytest.fixture
+def offline(request):
+    if request.config.getoption("shardproof_shard") == 1:
+        pytest.exit("offline", returncode={code})
+
+def test_offline(offline): pass
+def test_end(): pass
+""",
+    )
+    first = record(project, 1, code=code)
+    second = record(project, 2, "-k", "end or offline")
+    summary = verify(project, first, second, code=2, strict=False)
+    assert summary["status"] == "incomplete"
+    assert summary["missing"] == []
+
+
+def test_interrupted_collection_cannot_produce_a_plan(project: Path) -> None:
+    collect(project, shards=1)
+    (project / "conftest.py").write_text(
+        "import pytest\n\ndef pytest_collection_modifyitems(items):\n"
+        "    pytest.exit('offline', returncode=0)\n",
+        encoding="utf-8",
+    )
+    run(project, "shardproof", "collect", "--shards=1", "--output=plan.json", code=2)
+    assert not (project / "plan.json").exists()
 
 
 def test_mismatched_shard_numbers_are_rejected(project: Path) -> None:

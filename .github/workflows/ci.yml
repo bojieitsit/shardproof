@@ -58,3 +58,9 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+      - name: Check optional subtests on pytest 8
+        if: matrix.minimum
+        run: |
+          python -m pip install pytest-subtests==0.15.0
+          python -m pytest -q tests/test_integration.py -k subtest

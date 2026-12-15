@@ -29,6 +29,9 @@ class Collection:
         if report.failed:
             self.failure = True
 
+    def pytest_keyboard_interrupt(self):
+        self.failure = True
+
     def pytest_collection_finish(self, session):
         self.nodes = [item.nodeid for item in session.items]
 

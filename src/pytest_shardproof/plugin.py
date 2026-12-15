@@ -17,9 +17,11 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
-    if hasattr(config, "workerinput"):
-        return
     opts = config.option
+    if hasattr(config, "workerinput"):
+        if opts.shardproof_manifest is not None:
+            config.pluginmanager.register(Worker(config), "shardproof-worker")
+        return
     manifest, output, shard = (
         opts.shardproof_manifest,
         opts.shardproof_output,
@@ -67,18 +69,61 @@ def pytest_configure(config):
             raise ValueError(
                 "pytest-split options disagree with the manifest or shard number"
             )
-        recorder = Recorder(output, shard, plan.digest())
+        subtests = config.pluginmanager.getplugin("subtests")
+        subtest_type = getattr(
+            pytest, "SubtestReport", getattr(subtests, "SubTestReport", ())
+        )
+        recorder = Recorder(output, shard, plan.digest(), subtest_type)
         recorder.save(complete=False, exit_code=None)
     except (OSError, ValueError) as error:
         raise pytest.UsageError(f"Shardproof: {error}") from error
     config.pluginmanager.register(recorder, "shardproof-recorder")
 
 
+def _recorded_id(item: pytest.Item, original: str, current: str) -> str:
+    if not current.startswith(original + "@"):
+        return current
+    names = [
+        str(mark.args[0] if mark.args else mark.kwargs.get("name", "default"))
+        for mark in item.iter_markers("xdist_group")
+    ]
+    suffix = current[len(original) + 1 :]
+    if names and suffix in (names[0], "_".join(sorted(set(names)))):
+        return original
+    return current
+
+
+class Worker:
+    original_id = pytest.StashKey[str]()
+
+    def __init__(self, config):
+        self.config = config
+
+    def pytest_keyboard_interrupt(self):
+        self.config.workeroutput["shardproof_interrupted"] = True
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_collection_modifyitems(self, items):
+        if getattr(self.config.option, "loadgroup", False):
+            for item in items:
+                if item.get_closest_marker("xdist_group") is not None:
+                    item.stash[self.original_id] = item.nodeid
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(self, item):
+        report = yield
+        original = item.stash.get(self.original_id, None)
+        if original is not None and original != report.nodeid:
+            report.shardproof_original_id = _recorded_id(item, original, report.nodeid)
+        return report
+
+
 class Recorder:
-    def __init__(self, path: Path, shard: int, digest: str):
+    def __init__(self, path: Path, shard: int, digest: str, subtest_type):
         self.path = path
         self.shard = shard
         self.digest = digest
+        self.subtest_type = subtest_type
         self.events = []
         self.failed_subtests: set[str] = set()
         self.interrupted = False
@@ -97,7 +142,7 @@ class Recorder:
         )
 
     def pytest_runtest_logreport(self, report):
-        if isinstance(report, getattr(pytest, "SubtestReport", ())):
+        if isinstance(report, self.subtest_type):
             if report.failed and not hasattr(report, "wasxfail"):
                 self.failed_subtests.add(report.nodeid)
             return
@@ -108,7 +153,11 @@ class Recorder:
         if not awaiting_call and report.nodeid in self.failed_subtests:
             self.failed_subtests.remove(report.nodeid)
             outcome = "failed"
-        self.events.append((report.nodeid, report.when, outcome))
+        nodeid = getattr(report, "shardproof_original_id", report.nodeid)
+        self.events.append((nodeid, report.when, outcome))
+
+    def pytest_keyboard_interrupt(self):
+        self.interrupted = True
 
     def pytest_collectreport(self, report):
         if report.failed:
@@ -116,7 +165,7 @@ class Recorder:
 
     @pytest.hookimpl(optionalhook=True)
     def pytest_testnodedown(self, node, error):
-        if error is not None:
+        if error is not None or node.workeroutput.get("shardproof_interrupted"):
             self.interrupted = True
 
     @pytest.hookimpl(trylast=True)

@@ -34,6 +34,12 @@ Check your project's pytest addopts and the PYTEST_ADDOPTS environment variable.
 
 An incomplete run returns 2 even in warning mode. Fix missing evidence before interpreting counts.
 
+Look for early exits in fixtures and collection hooks. A call to `pytest.exit()` can stop a job even with a zero exit code. Check the original logs and rerun the complete set of jobs when a dependency becomes available again.
+
+## Test IDs end in an xdist group name
+
+With `--dist=loadgroup`, older versions of pytest-xdist append a scheduling group such as `@db` to the worker's test IDs. This can cause a false mismatch on Shardproof 0.1.0a4. Upgrade to [pytest-xdist 3.9 or later](https://pytest-xdist.readthedocs.io/en/stable/changelog.html#pytest-xdist-3-9-0-2026-12-08) if you need a workaround on that release. Collect a fresh plan and rerun all jobs. Avoid trimming IDs in saved reports, as parameter values can also contain `@`.
+
 ## Unexpected test phase with pytest 9 subtests
 
 Version 0.1.0a2 can return `INCOMPLETE` when `unittest.TestCase.subTest` or the pytest `subtests` fixture emits extra call reports. Starting with 0.1.0a3, Shardproof counts one attempt per collected parent ID. A failed subtest contributes to the parent outcome. Individual subtests have no separate entry in the plan. After upgrading the recorder, collect a fresh plan and rerun every shard.
