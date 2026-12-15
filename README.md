@@ -8,11 +8,11 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 
 | Test runner or report | Get started |
 | --- | --- |
-| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-xcode.pyz) |
+| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-xcode.pyz) |
 | **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
-| **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing pytest tests from source](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
+| **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
 
-**[Beta 4](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b4)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
+**[Beta 5](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b5)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
 Find [Shardproof for Xcode on GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode) or [try it on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required for the demo.
 
@@ -59,7 +59,7 @@ Expect `PASSED` for the control and `MISMATCH` for the overlap. The replay exits
 
 ## JUnit XML
 
-Already have one JUnit XML file per job? Download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-junit.pyz) and compare the reports with Python 3.9+. No plugin or test rerun required. Use one run attempt and one environment at a time.
+Already have one JUnit XML file per job? Download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-junit.pyz) and compare the reports with Python 3.9+. No plugin or test rerun required. Use one run attempt and one environment at a time.
 
 ```bash
 python3 -IS shardproof-junit.pyz --reports 'reports/*.xml' --shards 2
@@ -67,7 +67,7 @@ python3 -IS shardproof-junit.pyz --reports 'reports/*.xml' --shards 2
 
 Set `--shards` to your planned job count. The checker compares exact `(classname, name)` pairs, including parameter values. Add `--strict` to exit with code 1 on overlap. XML alone cannot reveal tests missing from every report.
 
-**From source, before the next release.** For pytest jobs, collect the full suite once and compare it with the reports in a final CI step. No Shardproof plugin is required in the test jobs. Build the [standalone checker](docs/junit.md#check-a-pytest-collection) from this checkout and use it in your project.
+**New in beta 5.** To find missing tests, collect the full pytest suite once and compare it with the XML reports in a final CI step. The test jobs can keep their existing reporter. No Shardproof plugin is required.
 
 ```bash
 python -m pytest --collect-only -q --color=no --disable-warnings > collected.txt
@@ -92,7 +92,7 @@ The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virt
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0b4
+python -m pip install pytest-shardproof==0.1.0b5
 shardproof demo
 ```
 
@@ -103,7 +103,7 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b4"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b5"
 shardproof demo --all --xdist
 ```
 
@@ -135,7 +135,7 @@ Use Shardproof when **separate pytest invocations** should cover one suite exact
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split, included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b4"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b5"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -193,7 +193,7 @@ For XCTest and Swift Testing, use the [Xcode action](docs/github-actions-xcode.m
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b4"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b4`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b5"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b5`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 

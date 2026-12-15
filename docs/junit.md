@@ -4,7 +4,7 @@ If each CI job already writes a JUnit XML file, Shardproof can find tests record
 
 ## Check your reports
 
-With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
+With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
 
 ```bash
 grep '  shardproof-junit.pyz$' SHA256SUMS | shasum -a 256 -c -
@@ -14,7 +14,7 @@ python3 -IS shardproof-junit.pyz --reports first.xml second.xml --shards 2
 If you prefer the Python package, use a Python 3.11+ virtual environment. The package includes a pytest plugin. Only the job that compares the files needs the package.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b4
+python -m pip install pytest-shardproof==0.1.0b5
 shardproof junit --reports first.xml second.xml --shards 2
 ```
 
@@ -43,7 +43,7 @@ Expect four unique IDs and exit code 0. For a real overlap, correct the job sele
 
 ## Check a pytest collection
 
-**Unreleased.** Build the standalone checker from this checkout with `python3 -IS scripts/build_junit.py`. The 0.1.0b4 downloads support overlap checks only.
+This option requires Shardproof 0.1.0b5 or later. Run the example from the repository root with the [downloaded checker](#check-your-reports) in `dist/` or build it there with `python3 -IS scripts/build_junit.py`.
 
 Compare the two original XML files with the [four expected IDs](../examples/junit/collected.txt).
 

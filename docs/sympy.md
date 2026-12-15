@@ -6,7 +6,7 @@ These commands reproduce a test distribution error using two files from [SymPy 1
 
 Use an empty directory and a POSIX shell. We tested on macOS with Python 3.14. The commands download and execute third-party test code. Use an isolated environment you trust.
 
-For the XML check, first run `python3 -IS scripts/build_junit.py` in the Shardproof checkout and copy `dist/shardproof-junit.pyz` into the empty directory. This option is available from source after beta 4.
+For the XML check, [download and verify the standalone JUnit checker](junit.md#check-your-reports) in the empty directory. Use version 0.1.0b5 or later.
 
 ```bash
 python3.14 -m venv .venv

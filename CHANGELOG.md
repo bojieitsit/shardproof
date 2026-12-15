@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b5
 
 - Compare existing pytest JUnit XML files with [an independent collection](docs/junit.md#check-a-pytest-collection) in a final CI step. Use `--pytest-collection` with `--shards` or pass a Shardproof `--manifest`. Missing, unexpected and overlapping tests can fail the check with `--strict`. XML-only checks keep their original output.
 
