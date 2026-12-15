@@ -2,19 +2,23 @@
 
 `pytest-shardproof` provides the Shardproof command and pytest plugin. It catches missing and duplicate tests across independent pytest jobs. Two green jobs with 50 passes each can still cover just 99 of the 100 tests you planned.
 
-After installation, run a self-contained example in a temporary directory.
+## Try it
 
-```console
-$ shardproof demo
+Use a virtual environment with Python 3.11 or later.
+
+```bash
+python -m pip install pytest-shardproof==0.1.0a2
+shardproof demo
 ```
 
-The example runs real tests and deliberately overlaps the two groups. It shows which test ran twice and which one never ran. The demo exits successfully when it catches the expected mistake.
+The demo runs real tests in a temporary directory. It deliberately overlaps two groups and shows which test ran twice and which one never ran. The demo exits successfully when it catches the expected mistake.
 
 ## Use it in your suite
 
-With the optional `parallel` extra installed, try a suite with at least two tests.
+The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
+python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json
@@ -28,3 +32,5 @@ Use the same plan, checkout, Python environment and CI attempt for all jobs. Kee
 An incomplete run exits with 2. A mismatch exits with 1 in strict mode and warns otherwise. Use `--summary-only` to hide test IDs in verification logs. Keep raw JSON private if your parameters include sensitive data.
 
 Alpha software. Python 3.11+ and pytest 8.2 to 9.x. MIT licensed.
+
+[GitHub Actions example](https://github.com/bojieitsit/shardproof/blob/main/.github/workflows/shards.yml) · [Troubleshooting](https://github.com/bojieitsit/shardproof/blob/main/docs/troubleshooting.md) · [Report a bug](https://github.com/bojieitsit/shardproof/issues/new/choose)

@@ -1,0 +1,86 @@
+name: Build and publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Enter the exact version to publish, or leave blank to build and test only
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+      - name: Build and check distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          files=(dist/*)
+          if [[ ${#files[@]} != 2 ]]; then
+            echo "::error::Expected one wheel and one source distribution."
+            exit 1
+          fi
+          python -m twine check --strict dist/*.whl dist/*.tar.gz
+      - name: Test the wheel and verify the requested version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          wheels=(dist/pytest_shardproof-*.whl)
+          python -m pip install "${wheels[0]}[dev]"
+          python -m pip check
+          version=$(python -c 'from importlib.metadata import version; print(version("pytest-shardproof"))')
+          test -f "dist/pytest_shardproof-$version-py3-none-any.whl"
+          test -f "dist/pytest_shardproof-$version.tar.gz"
+          if [[ -n "$RELEASE_VERSION" && "$RELEASE_VERSION" != "$version" ]]; then
+            echo "::error::Requested version does not match the wheel ($version)."
+            exit 1
+          fi
+          python -m pytest -q
+          shardproof demo --all --xdist
+      - name: Store the verified distributions
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: distributions-${{ github.run_attempt }}
+          path: |
+            dist/pytest_shardproof-*.whl
+            dist/pytest_shardproof-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.version != ''
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pytest-shardproof/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

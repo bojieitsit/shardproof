@@ -22,6 +22,12 @@ classifiers = [
 parallel = ["pytest-split>=0.11,<0.12", "pytest-xdist>=3.6.1,<4"]
 dev = ["pytest-split>=0.11,<0.12", "pytest-xdist>=3.6.1,<4", "ruff>=0.14,<0.18"]
 
+[project.urls]
+Source = "https://github.com/bojieitsit/shardproof"
+Documentation = "https://github.com/bojieitsit/shardproof#check-a-suite"
+Issues = "https://github.com/bojieitsit/shardproof/issues"
+Changelog = "https://github.com/bojieitsit/shardproof/blob/main/CHANGELOG.md"
+
 [project.scripts]
 shardproof = "pytest_shardproof.cli:main"
 

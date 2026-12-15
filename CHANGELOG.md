@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.1.0a2
+## 0.1.0a2
 
 - Use Shardproof as the project name and `pytest-shardproof` as the Python package name.
 - Run an isolated example from an installed wheel with `shardproof demo`.
