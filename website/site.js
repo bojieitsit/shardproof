@@ -158,12 +158,12 @@ function setupInstall() {
   const choices = {
     xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href],
     pytest: [
-      'python -m pip install "pytest-shardproof[parallel]==0.1.0b2"\nshardproof demo --all --xdist',
+      'python -m pip install "pytest-shardproof[parallel]==0.1.0b3"\nshardproof demo --all --xdist',
       "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
       "pytest guide", "https://github.com/bojieitsit/shardproof#check-a-suite"
     ],
     actions: [
-      "- uses: bojieitsit/shardproof@v0.1.0b2\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true",
+      "- uses: bojieitsit/shardproof@v0.1.0b3\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true",
       "Add this step after downloading the Xcode plan and both job reports. Keep the original test jobs required.",
       "GitHub Actions guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md"
     ]
