@@ -5,5 +5,5 @@
     <rect x="52" y="2" width="42" height="42" rx="9"/>
     <rect x="2" y="52" width="42" height="42" rx="9"/>
   </g>
-  <path fill="#FF8966" d="M51 76 57 70Q59 68 61 70L69 78 94 53V69L73 90Q69 94 65 90Z"/>
+  <path d="M58 75 68.5 85.5 88 60.5" fill="none" stroke="#FF8966" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
