@@ -8,10 +8,10 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 
 | Test runner | Get started |
 | --- | --- |
-| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b2/shardproof-xcode.pyz) |
+| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b3/shardproof-xcode.pyz) |
 | **pytest** · manual splits, pytest-split and local xdist | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
 
-**[Beta 2](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b2)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
+**[Beta 3](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b3)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
 Find [Shardproof for Xcode on GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode) or [try it on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required for the demo.
 
@@ -65,7 +65,7 @@ The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virt
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0b2
+python -m pip install pytest-shardproof==0.1.0b3
 shardproof demo
 ```
 
@@ -76,7 +76,7 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b2"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b3"
 shardproof demo --all --xdist
 ```
 
@@ -108,7 +108,7 @@ Use Shardproof when **separate pytest invocations** should cover one suite exact
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split and pytest-xdist, both included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b2"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b3"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -166,7 +166,7 @@ For XCTest and Swift Testing, use the [Xcode action](docs/github-actions-xcode.m
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b2"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b2`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b3"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b3`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 

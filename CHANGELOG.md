@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b3
 
-- Count a Swift Testing function once when Xcode groups different arguments under the same display label. Shardproof checks the argument identifiers before accepting those groups. Explicit iterations and ambiguous repetitions still produce `INCOMPLETE`.
+- Count a Swift Testing function once when Xcode groups [different arguments under the same display label](docs/xcode.md#swift-arguments-with-the-same-display-label). Shardproof checks the argument identifiers before accepting those groups. Explicit iterations and ambiguous repetitions still produce `INCOMPLETE`.
 
 ## 0.1.0b2
 

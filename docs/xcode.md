@@ -14,8 +14,8 @@ The demo replays sanitized local SnapKit results offline and exits successfully 
 
 ## Other installation options
 
-- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b2/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
-- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b2/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b3/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b3/), run `shardproof xcode --demo`. Both commands accept the same inputs.
 
 ## Try it in a checkout
 
@@ -110,7 +110,7 @@ We checked original `.xcresult` bundles and exported JSON on iPhone simulators. 
 
 Two different inputs can both appear as `2 bytes` in a Swift Testing report. On Xcode 27.3, the export can group those inputs under one `Arguments` node and label each entry `Repetition`. Shardproof 0.1.0b2 rejects that report as `INCOMPLETE`.
 
-The development version counts the function once when the entries identify distinct arguments of that function and carry no iteration marker. If those grouped repetitions share an argument ID or the evidence is ambiguous, the result stays `INCOMPLETE`. The check compares functions across jobs and cannot detect a missing argument within a function.
+Starting with 0.1.0b3, Shardproof counts the function once when the entries identify distinct arguments of that function and carry no iteration marker. If those grouped repetitions share an argument ID or the evidence is ambiguous, the result stays `INCOMPLETE`. The check compares functions across jobs and cannot detect a missing argument within a function.
 
 ## Local experiment with SnapKit
 
