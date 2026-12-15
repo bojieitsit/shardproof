@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="checkout" tests="2">
+  <testcase classname="checkout.PaymentTests" name="test_total[EUR]"/>
+  <testcase classname="checkout.PaymentTests" name="test_total[GBP]"/>
+</testsuite>

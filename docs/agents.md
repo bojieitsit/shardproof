@@ -65,9 +65,21 @@ python -m pytest_shardproof verify --manifest .shardproof/plan.json \
 
 If a job failed an assertion, a `passed` distribution can still be correct. Keep that job's failure visible. If a report is absent, recover it from the same attempt before changing selectors.
 
-## What to trust
+## Check existing JUnit XML
 
-Use a fresh output path and check both the exit code and the `status` in `shardproof.summary.v1`. The table applies to both CLI examples above.
+With the [standalone JUnit checker](junit.md) or a development install, an agent can check overlap offline. The published 0.1.0b3 CLI predates this command.
+
+```text
+Use $shardproof to compare the two reports in examples/junit.
+Which IDs appear in both jobs? Can you tell whether any tests
+were omitted? Leave the reports and CI unchanged.
+```
+
+The checker reports one cross-job duplicate in `shardproof.junit.v1`. There is no independent plan. The missing count is unknown even if the overlap check passes.
+
+## What to trust for Xcode and pytest plans
+
+Use a fresh output path and check both the exit code and the `status` in `shardproof.summary.v1`. The table applies to the plan-based Xcode and pytest commands.
 
 | Strict exit | Evidence | What the agent can conclude |
 | ---: | --- | --- |

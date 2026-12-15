@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import glob
 import hashlib
 import json
 import os
@@ -81,6 +82,23 @@ def parse_object(text: str) -> dict:
     if isinstance(data, dict):
         return data
     raise ValueError("Expected a JSON object")
+
+
+def report_paths(
+    patterns: list[str], *, recursive: bool = False
+) -> tuple[list[Path], list[str]]:
+    paths = []
+    errors = []
+    for pattern in patterns:
+        matches = (
+            [pattern]
+            if Path(pattern).is_file()
+            else sorted(glob.glob(pattern, recursive=recursive))
+        )
+        if not matches:
+            errors.append(f"No report matching {pattern!r}")
+        paths.extend(Path(name) for name in matches)
+    return paths, errors
 
 
 def read_artifact(path: Path) -> dict:

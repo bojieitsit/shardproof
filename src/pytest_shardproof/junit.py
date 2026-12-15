@@ -1,0 +1,296 @@
+from __future__ import annotations
+
+import argparse
+import stat
+import sys
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from xml.parsers import expat
+
+from . import __version__
+from .artifacts import report_paths, write_json, write_text
+from .output import (
+    JUNIT_FOOTER,
+    JUNIT_FORMAT,
+    prepare_summaries,
+    summary_exit,
+    summary_options,
+)
+from .verify import overlaps
+
+Case = tuple[str, str]
+Matches = dict[Case, list[int]]
+RESULTS = {"failure": "failed", "error": "error", "skipped": "skipped"}
+
+
+def reported_outcome(attributes: dict[str, str]) -> str:
+    status = attributes.get("result", attributes.get("status", "passed")).lower()
+    if status in ("passed", "pass", "success", "run", "completed"):
+        return "passed"
+    if status in ("skipped", "notrun", "disabled", "suppressed"):
+        return "skipped"
+    if status in ("failed", "failure", "fail"):
+        return "failed"
+    return "error" if status == "error" else "unknown"
+
+
+def read_cases(path: Path) -> tuple[list[tuple[Case, str]], bool]:
+    suites = []
+    cases = []
+    count_warning = False
+    ignored = 0
+    current = None
+    outcome = None
+
+    def reject_doctype(*_):
+        raise ValueError("DOCTYPE is not supported")
+
+    def start(tag: str, attributes: dict[str, str]) -> None:
+        nonlocal current, outcome, ignored
+        tag = tag.rsplit("}", 1)[-1]
+        if ignored:
+            ignored += 1
+            return
+        if tag in ("testsuite", "testsuites"):
+            if current is not None:
+                raise ValueError("Unexpected suite inside testcase")
+            suites.append((tag, len(cases), attributes.get("tests")))
+        elif not suites:
+            raise ValueError("Expected a testsuite or testsuites root")
+        elif tag == "testcase":
+            if current is not None or suites[-1][0] != "testsuite":
+                raise ValueError("Expected testcase directly inside testsuite")
+            if "classname" not in attributes or not attributes.get("name", "").strip():
+                raise ValueError("Each testcase needs classname and a nonblank name")
+            current = attributes
+            outcome = None
+        else:
+            if current is not None and tag in RESULTS:
+                if outcome not in (None, RESULTS[tag]):
+                    raise ValueError("Conflicting testcase outcomes")
+                outcome = RESULTS[tag]
+            ignored = 1
+
+    def end(tag: str) -> None:
+        nonlocal current, ignored, count_warning
+        if ignored:
+            ignored -= 1
+            return
+        if tag.rsplit("}", 1)[-1] == "testcase":
+            key = (current["classname"], current["name"])
+            cases.append((key, outcome or reported_outcome(current)))
+            current = None
+        else:
+            _, start_index, declared = suites.pop()
+            if declared is not None and declared.strip() != str(
+                len(cases) - start_index
+            ):
+                count_warning = True
+
+    parser = expat.ParserCreate(namespace_separator="}")
+    parser.StartDoctypeDeclHandler = reject_doctype
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    try:
+        with path.open("rb") as stream:
+            parser.ParseFile(stream)
+    except expat.ExpatError as error:
+        raise ValueError(
+            f"Invalid XML at line {error.lineno}, column {error.offset}"
+        ) from error
+    except (LookupError, UnicodeError) as error:
+        raise ValueError("Invalid XML encoding") from error
+    if not cases:
+        raise ValueError("Report contains no test cases")
+    return cases, count_warning
+
+
+def entries(matches: Matches) -> list[dict]:
+    return [
+        {"classname": classname, "name": name, "shards": indices}
+        for (classname, name), indices in sorted(matches.items())
+    ]
+
+
+@dataclass
+class Audit:
+    reports: list[Path]
+    shards: int | None
+    received: int
+    unique: int
+    duplicates: Matches
+    repeats: Matches
+    outcomes: Counter[str]
+    errors: list[str]
+    warnings: list[str]
+
+    @property
+    def status(self) -> str:
+        if self.errors:
+            return "incomplete"
+        return "mismatch" if self.duplicates else "passed"
+
+    def detail(self) -> dict:
+        return {
+            "format": JUNIT_FORMAT,
+            "status": self.status,
+            "reports": [str(path) for path in self.reports],
+            "shards": self.shards,
+            "received": self.received,
+            "recorded": sum(self.outcomes.values()),
+            "unique": self.unique,
+            "expected": None,
+            "missing": None,
+            "unexpected": None,
+            "duplicates": entries(self.duplicates),
+            "repeats": entries(self.repeats),
+            "outcomes": dict(sorted(self.outcomes.items())),
+            "errors": self.errors,
+            "warnings": self.warnings,
+        }
+
+    def render(self, *, markdown: bool = False, show_ids: bool = False) -> str:
+        heading = f"JUnit overlap: {self.status.upper()}"
+        metrics = {
+            "Valid reports": f"{self.received}/{self.shards or len(self.reports)}",
+            "Test case records": sum(self.outcomes.values()),
+            "Unique IDs": self.unique,
+            "Cross-report duplicates": len(self.duplicates),
+            "Within-report repeats": len(self.repeats),
+            "Missing tests": "unknown",
+        }
+        if self.warnings:
+            metrics["Report count warnings"] = len(self.warnings)
+        if markdown:
+            lines = [
+                "## Shardproof",
+                "",
+                f"**{heading}**",
+                "",
+                "| Metric | Count |",
+                "| --- | ---: |",
+            ]
+            lines.extend(f"| {key} | {value} |" for key, value in metrics.items())
+        else:
+            lines = [f"Shardproof | {heading}", ""]
+            lines.extend(f"  {key:<25}{value}" for key, value in metrics.items())
+        if self.outcomes:
+            counts = ", ".join(f"{n} {key}" for key, n in sorted(self.outcomes.items()))
+            lines.extend(["", f"JUnit outcomes: {counts}"])
+        if not markdown:
+            lines.extend(f"  ERROR  {reason}" for reason in self.errors)
+            lines.extend(f"  WARNING  {reason}" for reason in self.warnings)
+            if show_ids:
+                for title, matches in [
+                    ("Duplicate", self.duplicates),
+                    ("Repeated", self.repeats),
+                ]:
+                    if not matches:
+                        continue
+                    lines.append(f"\n{title}:")
+                    for case in sorted(matches)[:20]:
+                        sources = ", ".join(
+                            repr(str(self.reports[i - 1])) for i in matches[case]
+                        )
+                        lines.append(f"  {case!r} (reports: {sources})")
+                    if len(matches) > 20:
+                        lines.append(
+                            f"  ... {len(matches) - 20} more. Use --json for all IDs."
+                        )
+        lines.extend(["", JUNIT_FOOTER, ""])
+        return "\n".join(lines)
+
+
+def audit(paths: list[Path], shards: int | None, errors: list[str]) -> Audit:
+    issues = list(errors)
+    warnings = []
+    if len(paths) < 2:
+        issues.append("Provide at least two JUnit reports, one per shard")
+    if shards is not None and shards < 2:
+        issues.append("Expected --shards to be at least 2")
+    elif shards is not None and shards != len(paths):
+        issues.append(f"Expected {shards} reports, found {len(paths)}")
+    seen = set()
+    hits = defaultdict(list)
+    outcomes = Counter()
+    received = 0
+    for index, path in enumerate(paths, 1):
+        try:
+            info = path.stat()
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("Expected a regular file")
+            identity = (info.st_dev, info.st_ino)
+            if identity in seen:
+                raise ValueError("Report supplied more than once")
+            seen.add(identity)
+            cases, count_warning = read_cases(path)
+        except OSError:
+            issues.append(f"Report {index}: cannot read file")
+            continue
+        except ValueError as error:
+            issues.append(f"Report {index}: {error}")
+            continue
+        received += 1
+        if count_warning:
+            warnings.append(
+                f"Report {index}: suite count differs from testcase rows. "
+                "Only reported IDs were compared."
+            )
+        for key, outcome in cases:
+            hits[key].append(index)
+            outcomes[outcome] += 1
+    duplicates, repeats = overlaps(hits)
+    return Audit(
+        paths,
+        shards,
+        received,
+        len(hits),
+        duplicates,
+        repeats,
+        outcomes,
+        issues,
+        warnings,
+    )
+
+
+def check_junit(args: argparse.Namespace) -> int:
+    paths, errors = report_paths(args.reports, recursive=True)
+    prepare_summaries(paths, args.json, args.markdown)
+    result = audit(paths, args.shards, errors)
+    text = result.render(show_ids=not args.summary_only)
+    encoding = sys.stdout.encoding or "utf-8"
+    print(text.encode(encoding, "backslashreplace").decode(encoding), end="")
+    if args.json:
+        write_json(args.json, result.detail())
+    if args.markdown:
+        write_text(args.markdown, result.render(markdown=True))
+    return summary_exit(result.status, args.strict)
+
+
+def configure_junit(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument(
+        "--reports",
+        required=True,
+        action="extend",
+        nargs="+",
+        help="One JUnit XML file per job. Supply two or more paths or quoted globs.",
+    )
+    parser.add_argument("--shards", type=int, help="Require this many report files.")
+    summary_options(parser)
+    parser.epilog = JUNIT_FOOTER
+    parser.set_defaults(func=check_junit)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="shardproof-junit",
+        description="Find overlapping (classname, name) pairs in JUnit XML reports.",
+    )
+    configure_junit(parser)
+    try:
+        return check_junit(parser.parse_args())
+    except (OSError, ValueError) as error:
+        print(f"Shardproof: {error}", file=sys.stderr)
+        return 2

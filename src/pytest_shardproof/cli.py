@@ -1,5 +1,4 @@
 import argparse
-import glob
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -7,8 +6,15 @@ from pathlib import Path
 import pytest
 
 from . import __version__
-from .artifacts import Manifest, read_artifact, validate_output, write_json
+from .artifacts import (
+    Manifest,
+    read_artifact,
+    report_paths,
+    validate_output,
+    write_json,
+)
 from .demo import demo
+from .junit import configure_junit
 from .output import prepare_summaries, publish_summary, summary_options
 from .verify import verify
 from .xcode import configure_xcode
@@ -57,14 +63,8 @@ def collect(args: argparse.Namespace) -> int:
 
 
 def check(args: argparse.Namespace) -> int:
-    paths = []
-    errors = []
+    paths, errors = report_paths(args.reports)
     reports = []
-    for pattern in args.reports:
-        matches = [pattern] if Path(pattern).is_file() else sorted(glob.glob(pattern))
-        if not matches:
-            errors.append(f"No report matching {pattern!r}")
-        paths.extend(Path(name) for name in matches)
     prepare_summaries([args.manifest, *paths], args.json, args.markdown)
     plan = Manifest.load(args.manifest)
     try:
@@ -82,7 +82,7 @@ def check(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof",
-        description="Check for missing and duplicate tests across pytest or Xcode jobs.",
+        description="Check pytest and Xcode splits or find overlap in JUnit XML.",
     )
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -120,6 +120,10 @@ def main() -> int:
     )
     summary_options(run)
     run.set_defaults(func=check)
+    junit = sub.add_parser(
+        "junit", help="Find overlapping test IDs in existing JUnit XML reports."
+    )
+    configure_junit(junit)
     xcode = sub.add_parser(
         "xcode",
         help="Check XCTest and Swift Testing jobs against an Xcode enumeration.",

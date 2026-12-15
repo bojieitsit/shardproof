@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import TypeVar
 
 from .artifacts import Manifest
 
 OUTCOMES = {"passed", "failed", "skipped", "xfailed", "xpassed"}
+TestID = TypeVar("TestID")
 
 
 def attempts(events: list) -> Iterator[tuple[str, str, str]]:
@@ -96,6 +98,21 @@ def verify(
     return summarize(plan.tests, plan.shards, seen, hits, outcomes, issues)
 
 
+def overlaps(
+    hits: dict[TestID, list[int]],
+) -> tuple[dict[TestID, list[int]], dict[TestID, list[int]]]:
+    duplicates = {}
+    repeats = {}
+    for node, indices in hits.items():
+        if len(indices) > 1:
+            distinct = sorted(set(indices))
+            if len(distinct) > 1:
+                duplicates[node] = distinct
+            if len(distinct) != len(indices):
+                repeats[node] = sorted(indices)
+    return duplicates, repeats
+
+
 def summarize(
     tests: list[str],
     shards: int,
@@ -112,15 +129,7 @@ def summarize(
     expected = set(tests)
     missing = [] if issues else sorted(expected - hits.keys())
     unexpected = sorted(hits.keys() - expected)
-    duplicates = {}
-    repeats = {}
-    for node, indices in hits.items():
-        if len(indices) > 1:
-            distinct = sorted(set(indices))
-            if len(distinct) > 1:
-                duplicates[node] = distinct
-            if len(distinct) != len(indices):
-                repeats[node] = sorted(indices)
+    duplicates, repeats = overlaps(hits)
     mismatch = missing or unexpected or duplicates or repeats
     return Summary(
         status="incomplete" if issues else "mismatch" if mismatch else "passed",

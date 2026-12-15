@@ -6,7 +6,8 @@ These are contributor instructions. For an audit of another project's CI, use th
 
 - `src/pytest_shardproof/cli.py` collects pytest IDs. `plugin.py` records attempts on the controller, including local xdist events. `artifacts.py` binds reports to a manifest and run context.
 - `xcode.py` reads flat and hierarchical enumerations, exported JSON and result bundles. Both runners use `verify.summarize`, `render.py` and `output.py`. Check both runners after a shared change.
-- `scripts/build_xcode.py` lists the modules bundled in the standalone checker. Keep that import graph compatible with Python 3.9 and the standard library alone. The pytest package requires Python 3.11+.
+- `junit.py` checks overlap between existing JUnit XML files using `verify.overlaps`. There is no plan. Preserve the separate `shardproof.junit.v1` format and unknown missing count. Cover JUnit changes in `tests/test_junit.py`.
+- `scripts/build_standalone.py` lists shared modules for the Xcode and JUnit checkers. Keep both import graphs compatible with Python 3.9 and the standard library alone. The pytest package requires Python 3.11+.
 - `action.yml` runs the local implementation. The [Marketplace action](https://github.com/bojieitsit/shardproof-action) is a separate distribution. The demo workflow pins a published commit, so it cannot validate an uncommitted change.
 
 ## Preserve the contract

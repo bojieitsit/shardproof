@@ -1,6 +1,6 @@
 ---
 name: shardproof
-description: Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
+description: Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
 ---
 
 # Check a test split
@@ -36,7 +36,17 @@ python -m pytest_shardproof verify --manifest plan.json \
   --strict --summary-only --json "$out/result.json"
 ```
 
-## Interpret and act
+**JUnit XML only.** Check that `shardproof junit --help` is available or use a trusted standalone `shardproof-junit.pyz` with `python3 -IS`. Supply one XML file per independent job. Keep retries and separate environments apart.
+
+```bash
+out=$(mktemp -d "${TMPDIR:-/tmp}/shardproof.XXXXXXXX") || exit 2
+shardproof junit --reports first.xml second.xml --shards 2 \
+  --strict --summary-only --json "$out/result.json"
+```
+
+Read `shardproof.junit.v1` separately. A `passed` status (0) means no reported pair of `classname` and `name` appears in multiple files. For `mismatch` (strict exit 1), look up each duplicate's one-based shard numbers in `reports`. Within-file repeats are informational. Inspect `warnings` about suite totals. Recover missing or invalid reports for `incomplete` (2). Never infer which tests were absent from all reports.
+
+## Interpret a plan-based check
 
 Check that the new file has `format` equal to `shardproof.summary.v1`. Reconcile its `status` with the process exit code. For a GitHub Action run use step outputs `status` and `exit-code`. Counts alone cannot identify individual tests.
 

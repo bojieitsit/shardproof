@@ -11,6 +11,8 @@ from .render import MARKDOWN_FOOTER, XCODE_MARKDOWN_FOOTER, markdown, terminal
 from .verify import Summary
 
 SUMMARY_FORMAT = "shardproof.summary.v1"
+JUNIT_FORMAT = "shardproof.junit.v1"
+JUNIT_FOOTER = "JUnit reports alone cannot reveal tests missing from every job."
 
 
 def normalized(path: Path) -> Path:
@@ -40,14 +42,19 @@ def prepare_summaries(
                 previous = json.loads(path.read_text(encoding="utf-8"))
             except (ValueError, RecursionError):
                 previous = None
-            owned = (
-                isinstance(previous, dict) and previous.get("format") == SUMMARY_FORMAT
+            owned = isinstance(previous, dict) and previous.get("format") in (
+                SUMMARY_FORMAT,
+                JUNIT_FORMAT,
             )
         else:
             text = path.read_text(encoding="utf-8")
             owned = text.startswith(
                 "## Shardproof\n\n**Distribution: "
             ) and text.endswith((MARKDOWN_FOOTER + "\n", XCODE_MARKDOWN_FOOTER + "\n"))
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**JUnit overlap: ")
+                and text.endswith(JUNIT_FOOTER + "\n")
+            )
         if not owned:
             raise ValueError(f"{path}: refusing to overwrite an unrelated file")
     for path in outputs:
@@ -60,19 +67,21 @@ def publish_summary(args: argparse.Namespace, summary: Summary, runner: str) -> 
         write_json(args.json, {"format": SUMMARY_FORMAT, **asdict(summary)})
     if args.markdown:
         write_text(args.markdown, markdown(summary, runner=runner))
-    if summary.status == "incomplete":
+    return summary_exit(summary.status, args.strict)
+
+
+def summary_exit(status: str, strict: bool) -> int:
+    if status == "incomplete":
         return 2
-    if summary.status == "mismatch":
-        if args.strict:
+    if status == "mismatch":
+        if strict:
             return 1
         print("\nWarning only. Use --strict to fail on a mismatch.")
     return 0
 
 
 def summary_options(run: argparse.ArgumentParser) -> None:
-    run.add_argument(
-        "--strict", action="store_true", help="Return 1 on a distribution mismatch."
-    )
+    run.add_argument("--strict", action="store_true", help="Return 1 on a mismatch.")
     run.add_argument(
         "--json", type=Path, help="Write detailed JSON, including raw test IDs."
     )

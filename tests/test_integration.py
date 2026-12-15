@@ -116,6 +116,40 @@ def verify(project: Path, *reports: str, code: int = 0, strict: bool = True) -> 
     return json.loads((project / "summary.json").read_text(encoding="utf-8"))
 
 
+def test_junit_audits_uninstrumented_pytest_jobs(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    (project / "test_cases.py").write_text(CASES, encoding="utf-8")
+    for report, keys in [("first", ("a", "b")), ("second", ("b", "c"))]:
+        run(
+            project,
+            "pytest",
+            "-q",
+            f"--junitxml={report}.xml",
+            *(f"test_cases.py::test_case[{key}]" for key in keys),
+        )
+    run(
+        project,
+        "shardproof",
+        "junit",
+        "--reports",
+        "first.xml",
+        "--reports",
+        "second.xml",
+        "--shards=2",
+        "--json=summary.json",
+        "--strict",
+        code=1,
+    )
+    summary = json.loads((project / "summary.json").read_text(encoding="utf-8"))
+    assert summary["recorded"] == 4 and summary["unique"] == 3
+    assert summary["missing"] is None
+    assert summary["duplicates"] == [
+        {"classname": "test_cases", "name": "test_case[b]", "shards": [1, 2]}
+    ]
+
+
 def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
     collect(project)
     for shard in (1, 2):

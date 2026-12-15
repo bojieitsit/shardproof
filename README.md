@@ -10,6 +10,7 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 | --- | --- |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b3/shardproof-xcode.pyz) |
 | **pytest** · manual splits, pytest-split and local xdist | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
+| **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) from this checkout. No plugin or rerun required. |
 
 **[Beta 3](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b3)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
@@ -55,6 +56,19 @@ python3 -IS scripts/check_xcode.py --ui --replay
 ```
 
 Expect `PASSED` for the control and `MISMATCH` for the overlap. The replay exits successfully when both verdicts and the exact IDs match.
+
+## JUnit XML
+
+Already have one XML report per CI job? Compare the exact `(classname, name)` pairs, including parameters. From this checkout, use Python 3.9+ to build and run the standalone checker.
+
+```bash
+python3 -IS scripts/build_junit.py
+python3 -IS dist/shardproof-junit.pyz --reports 'examples/junit/*.xml' --shards 2
+```
+
+Both reports show two passes. The checker finds three unique IDs and flags `test_total[EUR]` in both files. Use `--strict` to exit with code 1 on overlap. **Tests missing from every report remain unknown.**
+
+See the [JUnit guide](docs/junit.md) for a corrected example and CI output. The checkout also provides `shardproof junit` in a development install. The published 0.1.0b3 package predates this command.
 
 ## Try the demo
 

@@ -12,6 +12,7 @@ body:
         - Xcode with GitHub Actions
         - Xcode with the CLI
         - pytest
+        - JUnit XML
         - Other
     validations:
       required: true
