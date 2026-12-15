@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Verify mixed XCTest and Swift Testing jobs on Xcode 27.3. Add a [Swift Testing UI example](examples/ios-ui/README.md) with a real button tap and an offline replay. Both examples work with Shardproof 0.1.0b1.
+
 ## 0.1.0b1
 
 - Discard interrupted collections and mark interrupted test runs as `INCOMPLETE` even when `pytest.exit()` returns 0 or 1. Another job covering the remaining IDs can no longer hide that interruption.

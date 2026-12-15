@@ -8,7 +8,9 @@ import pytest
 from pytest_shardproof.output import prepare_summaries
 from pytest_shardproof.xcode import verify_xcode
 
-EXPORTS = Path(__file__).resolve().parents[1] / "examples" / "ios" / "exports"
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+EXPORTS = EXAMPLES / "ios" / "exports"
+UI_EXPORTS = EXAMPLES / "ios-ui" / "exports"
 PLAN = EXPORTS / "plan.json"
 CART = EXPORTS / "cart.json"
 SHIPPING = EXPORTS / "shipping.json"
@@ -62,6 +64,23 @@ def test_xctest_and_parameterized_swift_testing_count_once(tmp_path: Path) -> No
     assert summary["status"] == "passed"
     assert summary["expected"] == summary["recorded"] == summary["unique"] == 4
     assert summary["outcomes"] == {"passed": 4}
+
+
+def test_swift_testing_ui_jobs_detect_a_repeated_selection(tmp_path: Path) -> None:
+    plan = UI_EXPORTS / "plan.json"
+    first = UI_EXPORTS / "empty.json"
+    run(tmp_path, first, UI_EXPORTS / "add.json", plan=plan)
+    control = read(tmp_path / "summary.json")
+    assert control["status"] == "passed"
+    assert control["expected"] == control["unique"] == 2
+
+    run(tmp_path, first, UI_EXPORTS / "repeat.json", plan=plan, code=1)
+    overlap = read(tmp_path / "summary.json")
+    assert overlap["status"] == "mismatch"
+    assert overlap["outcomes"] == control["outcomes"] == {"passed": 2}
+    assert overlap["recorded"] == 2 and overlap["unique"] == 1
+    assert overlap["missing"] == ["CartUITests/AddItem/tapAddsItem()"]
+    assert overlap["duplicates"] == {"CartUITests/EmptyCart/startsEmpty()": [1, 2]}
 
 
 def test_equal_totals_hide_a_missing_test_and_a_duplicate(tmp_path: Path) -> None:

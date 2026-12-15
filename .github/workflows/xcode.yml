@@ -17,6 +17,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Replay recorded unit and UI test jobs
+        run: |
+          python3 -IS scripts/check_xcode.py --replay
+          python3 -IS scripts/check_xcode.py --ui --replay
       - name: Stage exported Xcode reports
         run: cp -R examples/ios/exports "Test Results"
       - name: Verify the complete split
@@ -38,16 +42,16 @@ jobs:
           results: |
             Test Results/cart.json
             Test Results/drift.json
-      - name: Require strict verification to reject overlap
+      - name: Require strict verification to reject overlapping UI test jobs
         id: overlap
         continue-on-error: true
         uses: ./
         with:
-          plan: Test Results/plan.json
+          plan: examples/ios-ui/exports/plan.json
           shards: 2
           results: |
-            Test Results/cart.json
-            Test Results/drift.json
+            examples/ios-ui/exports/empty.json
+            examples/ios-ui/exports/repeat.json
           strict: true
       - name: Require a missing report to fail even in warning mode
         id: partial

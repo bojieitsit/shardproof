@@ -37,6 +37,8 @@ python3 dist/shardproof-xcode.pyz --plan "$reports/plan.json" --shards 2 \
 
 Both jobs passed two functions. Verification exits with code 1. `CheckoutTests/ShippingTests/threshold()` is missing, and `CheckoutTests/CartTests/testTwoItems()` ran twice. These are sanitized [iOS simulator exports](../examples/ios/README.md) from a small checkout suite using both frameworks.
 
+For a [Swift Testing UI example](../examples/ios-ui/README.md), run `python3 -IS scripts/check_xcode.py --ui --replay`. It checks recorded reports from two jobs that both passed without ever tapping **Add item**. Omit `--ui` to replay the checkout suite above.
+
 ## Check your project
 
 **1. Enumerate once.** Use the same build, scheme, test plan, configuration and destination as your jobs. Keep filters shared by every job. Leave out shard-specific selectors. For example, from a project with an `App` scheme and a simulator selected in `SIMULATOR_UDID`, run the following command.
@@ -75,7 +77,12 @@ Invalid arguments or an unusable plan exit with code 2. Use `--summary-only` for
 
 ## What Shardproof checks
 
-We tested the [mixed XCTest and Swift Testing example](../examples/ios/README.md) on iPhone simulators with [Xcode 16.4 on Intel](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509331447), [Xcode 26.6 on Apple silicon](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509330594) and Xcode 27.2 locally. All three detected the same missing and duplicate functions in both result bundles and JSON exports.
+We checked original `.xcresult` bundles and exported JSON on iPhone simulators. Each example includes a clean split and a deliberate overlap.
+
+| Example | Xcode versions tested |
+| --- | --- |
+| [XCTest and Swift Testing unit tests](../examples/ios/README.md) | [16.4 on Intel](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509331447), [26.6 on Apple silicon](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509330594), 27.2 and 27.3 locally |
+| [Swift Testing UI tests with XCUIAutomation](../examples/ios-ui/README.md) | 27.3 locally on iOS 27.3 |
 
 - Use a single flat plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
 - The identity is the bundle name plus the case's `nodeIdentifier`. Swift display names can differ from function names. A [parameterized test](https://developer.apple.com/documentation/testing/parameterizedtesting) counts once per function, including its argument labels. Missing individual argument values are outside this check.

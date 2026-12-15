@@ -1,0 +1,32 @@
+name: Cart
+settings:
+  GENERATE_INFOPLIST_FILE: YES
+  SWIFT_VERSION: "6.0"
+targets:
+  Cart:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.3"
+    sources: [App]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.shardproof.CheckCart
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  CartUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "27.3"
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.shardproof.CheckCart.UITests
+    dependencies:
+      - target: Cart
+schemes:
+  Cart:
+    build:
+      targets:
+        Cart: all
+        CartUITests: [test]
+    test:
+      targets:
+        - CartUITests

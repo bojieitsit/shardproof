@@ -1,0 +1,53 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "example-simulator",
+      "deviceName": "iPhone",
+      "modelName": "iPhone 18 Pro",
+      "osBuildNumber": "24C64",
+      "osVersion": "27.3",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "6s",
+                  "durationInSeconds": 6.373818874359131,
+                  "name": "Add an item to the cart",
+                  "nodeIdentifier": "AddItem/tapAddsItem()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/Cart/CartUITests/AddItem/tapAddsItem()",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "AddItem",
+              "nodeIdentifierURL": "test://com.apple.xcode/Cart/CartUITests/AddItem",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "CartUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/Cart/CartUITests",
+          "nodeType": "UI test bundle",
+          "result": "Passed"
+        }
+      ],
+      "name": "Cart",
+      "nodeType": "Test Plan",
+      "result": "Passed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

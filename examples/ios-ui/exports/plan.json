@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "values": [
+    {
+      "disabledTests": [],
+      "enabledTests": [
+        {
+          "identifier": "CartUITests/AddItem/tapAddsItem()"
+        },
+        {
+          "identifier": "CartUITests/EmptyCart/startsEmpty()"
+        }
+      ],
+      "testPlan": "Cart"
+    }
+  ]
+}

@@ -32,7 +32,19 @@ shardproof-xcode --plan plan.json --shards 2 \
   --results first.xcresult second.xcresult --strict
 ```
 
-The [GitHub Action](docs/github-actions-xcode.md) accepts result bundles on macOS or exported JSON on Linux. No changes to your app or test targets are required. Shardproof counts each parameterized Swift test once per function. [Tested on Xcode 16.4, 26.6 and 27.2](docs/xcode.md#what-shardproof-checks).
+The [GitHub Action](docs/github-actions-xcode.md) accepts result bundles on macOS or exported JSON on Linux. No changes to your app or test targets are required. Shardproof counts each parameterized Swift test once per function. [Tested on Xcode 16.4, 26.6, 27.2 and 27.3](docs/xcode.md#what-shardproof-checks).
+
+### Swift Testing UI tests in Xcode 27.3
+
+**Two jobs passed. Neither tapped Add item.** In our [SwiftUI cart example](examples/ios-ui/README.md), we deliberately ran the empty-cart check in both jobs. Shardproof flagged `startsEmpty()` as a duplicate and `tapAddsItem()` as missing.
+
+Replay the actual simulator exports from the repository root with Python 3.9+ alone.
+
+```bash
+python3 -IS scripts/check_xcode.py --ui --replay
+```
+
+Expect `PASSED` for the control and `MISMATCH` for the overlap. The replay exits successfully when both verdicts and the exact IDs match.
 
 ## Try the demo
 
