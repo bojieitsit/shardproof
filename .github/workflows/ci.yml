@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
+            minimum: true
+          - os: ubuntu-latest
+            python: "3.14"
+            lint: true
+          - os: macos-latest
+            python: "3.14"
+          - os: windows-latest
+            python: "3.14"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install package and development dependencies
+        if: ${{ !matrix.minimum }}
+        run: python -m pip install ".[dev]"
+
+      - name: Install minimum supported versions
+        if: matrix.minimum
+        run: python -m pip install ".[parallel]" pytest==8.2.0 pytest-xdist==3.6.1 pytest-split==0.11.0
+
+      - name: Check style and formatting
+        if: matrix.lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Exercise all demo scenarios
+        if: matrix.minimum
+        run: shardproof demo --all --xdist
+
+      - name: Run tests
+        run: python -m pytest -q

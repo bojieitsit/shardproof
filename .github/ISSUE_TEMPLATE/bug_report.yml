@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a false positive, missed test, or integration problem.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic IDs. Remove secrets, paths and private test parameters from logs.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, Python, pytest, pytest-shardproof, splitter and worker versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest possible suite and the collect, record and verify commands.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected distribution and exit code
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed distribution and exit code
+      description: Paste only sanitized output.
+    validations:
+      required: true

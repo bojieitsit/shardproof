@@ -1,0 +1,103 @@
+<h1><img src="docs/brand/mark.svg" width="36" height="36" align="absmiddle" alt=""> Shardproof</h1>
+
+**Make sure every test runs. Exactly once.**
+
+Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardproof compares the planned test IDs with the attempts recorded across all jobs and shows you the missing ID and the overlapping shards.
+
+The first integration is [pytest](https://pytest.org/) via the `pytest-shardproof` package. It works with manual splits, pytest-split and local pytest-xdist workers.
+
+![Shardproof finds 99 unique tests in 100 passes. Checkout case 100 is missing and case 50 ran in both shards.](docs/demo.gif)
+
+**Alpha** · Python 3.11+ · pytest 8.2–9.x · [MIT](LICENSE)
+
+[Try the demo](#try-the-demo) · [Check a suite](#check-a-suite) · [GitHub Actions](#github-actions) · [Troubleshooting](docs/troubleshooting.md)
+
+## Try the demo
+
+From the repository root, create a virtual environment and install the local package.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+shardproof demo
+```
+
+On Windows PowerShell, create the environment with `py -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`.
+
+The demo runs a small checkout suite in a temporary directory. It deliberately overlaps two groups and checks the exact missing and duplicate IDs. You should see `MISMATCH`. The inner verification returns 1 and the demo returns 0 when it reproduces the problem.
+
+To also try a clean split and a missing report with two local workers per job, run:
+
+```bash
+python -m pip install ".[parallel]"
+shardproof demo --all --xdist
+```
+
+## Check a suite
+
+Use Shardproof when **separate pytest invocations** should cover one suite exactly once. Keep your existing splitter. If you only run `pytest -n auto` in a single job, you probably don't need this.
+
+Install the checkout in the Python environment that runs your tests. For example, from a sibling project, use `python -m pip install "../shardproof[parallel]"`. The optional extra includes pytest-split and pytest-xdist. The plugin stays idle until you pass recording options.
+
+### 1. Collect the plan
+
+```bash
+shardproof collect --shards 2 --output .shardproof/plan.json
+```
+
+Collect once per run in the same checkout and environment as the test jobs. Pass shared selectors after `--`, for example `-- tests/unit -m "not slow"`. Apply those selectors to each job. Leave shard-specific selection out of the plan.
+
+If you usually run `python -m pytest`, use `python -m pytest_shardproof collect` so both commands can import modules from your working directory.
+
+### 2. Record each shard
+
+Give each job a copy of the **same plan** and its own output path. Try both commands locally with a suite of at least two tests.
+
+```bash
+pytest --splits 2 --group 1 -n 2 \
+  --shardproof-manifest .shardproof/plan.json \
+  --shardproof-output .shardproof/shard-1.json
+
+pytest --splits 2 --group 2 -n 2 \
+  --shardproof-manifest .shardproof/plan.json \
+  --shardproof-output .shardproof/shard-2.json
+```
+
+Shardproof reads the one-based shard number from pytest-split. For manual splits, replace `--splits 2 --group 1` with `--shardproof-shard 1` and your own selection. Omit `-n 2` to run without xdist. The controller records setup, call and teardown events.
+
+### 3. Verify the reports
+
+```bash
+shardproof verify \
+  --manifest .shardproof/plan.json \
+  --reports '.shardproof/shard-*.json' \
+  --json .shardproof/result.json \
+  --markdown .shardproof/summary.md \
+  --strict
+```
+
+| Distribution | Default exit | Strict exit | Meaning |
+| --- | ---: | ---: | --- |
+| PASSED | 0 | 0 | Every planned ID has one accounted-for attempt. |
+| MISMATCH | 0 | 1 | Complete evidence shows missing, unexpected or repeated IDs. |
+| INCOMPLETE | 2 | 2 | A job is absent, interrupted or incompatible, or a report is invalid. |
+
+Invalid arguments and unreadable manifests also return 2. A missing shard makes the number of missing tests unknown. Two reports for the same shard are an input error.
+
+**Keep every original pytest job as a required check.** Distribution and pytest outcomes are independent. A recorded failure, skip, expected failure or setup error counts as an attempt. A setup error or skip can prevent a test body from running. Teardown errors are reported in addition to the primary outcome.
+
+## GitHub Actions
+
+The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
+
+Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
+
+## Limits
+
+- Each plan covers one Python version, platform, pytest version, revision and CI attempt. Run verification separately for each environment in a matrix.
+- A random run ID and a SHA-256 digest tie reports to a particular collection. Git HEAD is checked when available, with GITHUB_SHA as a fallback. Dirty working trees, dependency changes and forged artifacts are outside this check.
+- Collection imports project code and executes hooks. Use a trusted checkout. Collection adds work to CI and requires stable, unique IDs. Tests excluded from the plan and all jobs are invisible.
+- Use one nonempty report per shard. Intentional overlap, automatic retries, distributed workers on different hosts and partial reruns are outside the supported scope. Repeated attempts within a shard are reported separately.
+
+[Contribution guide](CONTRIBUTING.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)

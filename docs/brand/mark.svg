@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="name">
+  <title id="name">Shardproof</title>
+  <g fill="#4ECDB9">
+    <rect x="2" y="2" width="42" height="42" rx="9"/>
+    <rect x="52" y="2" width="42" height="42" rx="9"/>
+    <rect x="2" y="52" width="42" height="42" rx="9"/>
+  </g>
+  <path fill="#FF8966" d="M51 76 57 70Q59 68 61 70L69 78 94 53V69L73 90Q69 94 65 90Z"/>
+</svg>

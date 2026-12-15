@@ -1,0 +1,379 @@
+import json
+import os
+import subprocess
+import sys
+import sysconfig
+from pathlib import Path
+
+import pytest
+
+CASES = """\
+import pytest
+
+@pytest.mark.parametrize("value", ["a", "b", "c", "d"])
+def test_case(value):
+    assert value
+"""
+
+OUTCOMES = """\
+import pytest
+
+@pytest.fixture
+def broken():
+    raise RuntimeError("setup failed")
+
+@pytest.fixture
+def bad_cleanup():
+    yield
+    raise RuntimeError("teardown failed")
+
+def test_setup(broken):
+    pass
+
+def test_teardown(bad_cleanup):
+    pass
+
+@pytest.mark.skip(reason="unavailable")
+def test_skip():
+    pass
+
+@pytest.mark.xfail(reason="known issue")
+def test_xfail():
+    assert False
+
+@pytest.mark.xfail(reason="fixed issue", strict=False)
+def test_xpass():
+    pass
+
+def test_failure():
+    assert False
+"""
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("PATH", sysconfig.get_path("scripts"), prepend=os.pathsep)
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+    monkeypatch.delenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", raising=False)
+    return tmp_path
+
+
+def run(project: Path, *args: str, code: int = 0) -> None:
+    result = subprocess.run(
+        args,
+        cwd=project,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == code, f"{args}\n{result.stdout}"
+
+
+def collect(project: Path, source: str = CASES, shards: int = 2) -> None:
+    (project / "test_cases.py").write_text(source, encoding="utf-8")
+    run(project, "shardproof", "collect", "--output=plan.json", f"--shards={shards}")
+
+
+def record(project: Path, shard: int, *args: str, code: int = 0) -> str:
+    report = f"shard-{shard}.json"
+    run(
+        project,
+        "pytest",
+        "-q",
+        "--shardproof-manifest=plan.json",
+        f"--shardproof-output={report}",
+        f"--shardproof-shard={shard}",
+        *args,
+        code=code,
+    )
+    return report
+
+
+def run_verify(
+    project: Path, *reports: str, code: int = 0, strict: bool = True
+) -> None:
+    options = ["--strict"] if strict else []
+    run(
+        project,
+        "shardproof",
+        "verify",
+        "--manifest=plan.json",
+        "--reports",
+        *reports,
+        *options,
+        "--json=summary.json",
+        "--markdown=summary.md",
+        code=code,
+    )
+
+
+def verify(project: Path, *reports: str, code: int = 0, strict: bool = True) -> dict:
+    run_verify(project, *reports, code=code, strict=strict)
+    assert (project / "summary.md").read_text(encoding="utf-8").strip()
+    return json.loads((project / "summary.json").read_text(encoding="utf-8"))
+
+
+def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
+    collect(project)
+    for shard in (1, 2):
+        record(project, shard, "--splits", "2", "--group", str(shard), "-n", "2")
+    summary = verify(project, "shard-*.json")
+    assert summary["status"] == "passed"
+    assert summary["outcomes"]["passed"] == 4
+    assert summary["missing"] == []
+    assert summary["duplicates"] == {}
+
+
+def test_green_jobs_can_hide_a_missing_and_a_duplicate_case(project: Path) -> None:
+    collect(project)
+    a, b, c, d = [f"test_cases.py::test_case[{value}]" for value in "abcd"]
+    first = record(project, 1, a, b)
+    second = record(project, 2, b, d)
+    warning = verify(project, first, second, strict=False)
+    assert warning["status"] == "mismatch"
+    summary = verify(project, first, second, code=1)
+    assert summary["status"] == "mismatch"
+    assert summary["missing"] == [c]
+    assert summary["duplicates"] == {b: [1, 2]}
+
+
+def test_missing_shard_is_incomplete_despite_full_coverage(project: Path) -> None:
+    collect(project)
+    first = record(project, 1)
+    summary = verify(project, first, code=2)
+    assert summary["status"] == "incomplete"
+
+
+def test_nonpassing_outcomes_are_recorded_and_pytest_still_fails(project: Path) -> None:
+    collect(project, OUTCOMES, shards=1)
+    first = record(project, 1, code=1)
+    summary = verify(project, first)
+    assert summary["missing"] == []
+    for outcome in (
+        "skipped",
+        "xfailed",
+        "xpassed",
+        "setup_error",
+        "teardown_error",
+        "failed",
+    ):
+        assert summary["outcomes"][outcome] == 1
+
+
+def test_collect_applies_selection_and_rejects_split_collection(project: Path) -> None:
+    collect(project)
+    run(
+        project,
+        "shardproof",
+        "collect",
+        "--shards=1",
+        "--output=plan.json",
+        "--",
+        "-W",
+        "error",
+        "-k",
+        "case[a]",
+    )
+    manifest = json.loads((project / "plan.json").read_text(encoding="utf-8"))
+    assert manifest["tests"] == ["test_cases.py::test_case[a]"]
+    run(
+        project,
+        "shardproof",
+        "collect",
+        "--shards=2",
+        "--output=plan.json",
+        "--",
+        "--splits=2",
+        "--group=1",
+        code=2,
+    )
+    assert not (project / "plan.json").exists()
+
+
+def test_stale_report_cannot_satisfy_new_collection(project: Path) -> None:
+    collect(project, shards=1)
+    first = record(project, 1)
+    collect(project, shards=1)
+    result = verify(project, first, code=2, strict=False)
+    assert result["status"] == "incomplete"
+    assert result["missing"] == []
+
+
+def test_reject_restored_bundle_from_previous_attempt(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_RUN_ID", "56789")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    collect(project, shards=1)
+    first = record(project, 1)
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    result = verify(project, first, code=2)
+    assert any("GITHUB_RUN_ATTEMPT" in issue for issue in result["errors"])
+    record(project, 1, code=4)
+    assert not (project / first).exists()
+
+
+def test_fail_fast_is_incomplete(project: Path) -> None:
+    collect(project, "def test_fail(): assert False\ndef test_more(): pass\n", shards=1)
+    first = record(project, 1, "-x", code=1)
+    result = verify(project, first, code=2)
+    assert result["status"] == "incomplete"
+    assert result["missing"] == []
+
+
+def test_mismatched_shard_numbers_are_rejected(project: Path) -> None:
+    collect(project)
+    record(project, 1, "--splits=2", "--group=2", code=4)
+    assert not (project / "shard-1.json").exists()
+
+
+def test_reject_truncated_report(project: Path) -> None:
+    collect(project, shards=1)
+    (project / "broken.json").write_text('{"schema":1,', encoding="utf-8")
+    result = verify(project, "broken.json", code=2)
+    assert result["status"] == "incomplete"
+    assert result["missing"] == []
+
+
+def test_unrelated_file_cannot_be_used_as_report(project: Path) -> None:
+    collect(project, shards=1)
+    path = project / "shard-1.json"
+    path.write_text("important data", encoding="utf-8")
+    record(project, 1, code=4)
+    assert path.read_text(encoding="utf-8") == "important data"
+
+
+@pytest.mark.parametrize(
+    ("name", "contents"),
+    [
+        ("summary.json", b'{"status":"passed","owner":"other tool"}'),
+        ("summary.md", b"## Project notes\nKeep this text.\n"),
+    ],
+)
+def test_verify_checks_both_outputs_before_writing(
+    project: Path, name: str, contents: bytes
+) -> None:
+    collect(project, shards=1)
+    report = record(project, 1)
+    target = project / name
+    target.write_bytes(contents)
+    run_verify(project, report, code=2)
+    assert target.read_bytes() == contents
+    assert list(project.glob("summary.*")) == [target]
+
+
+def test_summary_cannot_alias_plan_on_case_insensitive_volume(project: Path) -> None:
+    collect(project, shards=1)
+    plan = project / "plan.json"
+    alias = project / "PLAN.json"
+    if not alias.exists() or not alias.samefile(plan):
+        pytest.skip("This volume is case-sensitive")
+    report = record(project, 1)
+    original = plan.read_bytes()
+    run(
+        project,
+        "shardproof",
+        "verify",
+        "--manifest=plan.json",
+        "--reports",
+        report,
+        "--json=PLAN.json",
+        code=2,
+    )
+    assert plan.read_bytes() == original
+
+
+def test_session_finish_chdir_cannot_redirect_artifacts(project: Path) -> None:
+    other = project / "other"
+    other.mkdir()
+    destinations = [other / "plan.json", other / "shard-1.json"]
+    for path in destinations:
+        path.write_bytes(b"Keep this file")
+    (project / "conftest.py").write_text(
+        "import os\n\ndef pytest_sessionfinish(session, exitstatus):\n"
+        "    os.chdir('other')\n",
+        encoding="utf-8",
+    )
+    collect(project, shards=1)
+    assert (project / "plan.json").is_file()
+    report = record(project, 1)
+    assert verify(project, report)["status"] == "passed"
+    for path in destinations:
+        assert path.read_bytes() == b"Keep this file"
+
+
+def test_missing_plan_cannot_leave_successful_summaries(project: Path) -> None:
+    collect(project, shards=1)
+    report = record(project, 1)
+    assert verify(project, report)["status"] == "passed"
+    (project / "plan.json").unlink()
+    run_verify(project, report, code=2)
+    result = project / "summary.json"
+    if result.exists():
+        assert json.loads(result.read_text(encoding="utf-8"))["status"] == "incomplete"
+    summary = project / "summary.md"
+    if summary.exists():
+        assert "INCOMPLETE" in summary.read_text(encoding="utf-8")
+
+
+def test_collect_only_cannot_reuse_previous_successful_report(project: Path) -> None:
+    collect(project, shards=1)
+    report = record(project, 1)
+    assert verify(project, report)["status"] == "passed"
+    record(project, 1, "--co", code=4)
+    assert verify(project, report, code=2)["status"] == "incomplete"
+
+
+def test_module_entry_point_can_import_from_project_root(project: Path) -> None:
+    suite = project / "tests"
+    suite.mkdir()
+    (project / "pytest.ini").write_text(
+        "[pytest]\naddopts = --import-mode=importlib\n", encoding="utf-8"
+    )
+    (project / "appconfig.py").write_text('MODE = "unit"\n', encoding="utf-8")
+    (suite / "test_app.py").write_text(
+        'from appconfig import MODE\n\ndef test_import(): assert MODE == "unit"\n',
+        encoding="utf-8",
+    )
+    run(
+        project,
+        sys.executable,
+        "-m",
+        "pytest_shardproof",
+        "collect",
+        "--shards=1",
+        "--output=plan.json",
+    )
+    run(
+        project,
+        sys.executable,
+        "-m",
+        "pytest",
+        "--shardproof-manifest=plan.json",
+        "--shardproof-output=report.json",
+        "--shardproof-shard=1",
+    )
+    assert verify(project, "report.json")["unique"] == 1
+
+
+def test_installed_demo_is_isolated(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--invalid-option")
+    monkeypatch.setenv("PYTEST_PLUGINS", "missing_plugin")
+    sentinel = project / "test_local.py"
+    sentinel.write_text("raise RuntimeError('unrelated suite')", encoding="utf-8")
+    run(project, "shardproof", "demo")
+    assert list(project.iterdir()) == [sentinel]
+
+
+def test_output_alias_via_hardlink_cannot_replace_input(project: Path) -> None:
+    collect(project, shards=1)
+    report = record(project, 1)
+    summary = project / "summary.json"
+    summary.hardlink_to(project / report)
+    run_verify(project, report, code=2)
+    assert summary.samefile(project / report)
+    assert not (project / "summary.md").exists()

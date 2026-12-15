@@ -1,0 +1,121 @@
+from pathlib import Path
+
+import pytest
+
+from .artifacts import SCHEMA, Manifest, read_artifact, validate_output, write_json
+
+
+def pytest_addoption(parser):
+    group = parser.getgroup("shardproof", "Test distribution verification")
+    group.addoption(
+        "--shardproof-manifest", type=Path, help="Manifest from shardproof collect"
+    )
+    group.addoption(
+        "--shardproof-output", type=Path, help="Path to this shard's JSON report"
+    )
+    group.addoption("--shardproof-shard", type=int, help="One-based shard number")
+
+
+def pytest_configure(config):
+    if hasattr(config, "workerinput"):
+        return
+    opts = config.option
+    manifest, output, shard = (
+        opts.shardproof_manifest,
+        opts.shardproof_output,
+        opts.shardproof_shard,
+    )
+    if manifest is None and output is None and shard is None:
+        return
+    splits = getattr(opts, "splits", None)
+    if shard is None and splits is not None:
+        shard = opts.group
+    if manifest is None or output is None or shard is None:
+        raise pytest.UsageError(
+            "Provide --shardproof-manifest, --shardproof-output and --shardproof-shard together"
+        )
+    base = config.invocation_params.dir
+    manifest, output = base / manifest, base / output
+    try:
+        validate_output(output)
+        if manifest.resolve() == output.resolve() or (
+            manifest.exists() and output.exists() and manifest.samefile(output)
+        ):
+            raise ValueError("The manifest and report need separate files")
+        if output.exists():
+            previous = read_artifact(output)
+            if set(previous) != {
+                "schema",
+                "manifest_sha256",
+                "events",
+                "shard",
+                "complete",
+                "pytest_exit",
+            }:
+                raise ValueError(f"{output}: refusing to overwrite an unrelated file")
+            output.unlink()
+        if opts.collectonly:
+            raise ValueError("Recording requires a test run")
+        plan = Manifest.load(manifest)
+        plan.check_context()
+        if not 1 <= shard <= plan.shards:
+            raise ValueError(f"Shard number must be between 1 and {plan.shards}")
+        if splits is not None and (splits, opts.group) != (
+            plan.shards,
+            shard,
+        ):
+            raise ValueError(
+                "pytest-split options disagree with the manifest or shard number"
+            )
+        recorder = Recorder(output, shard, plan.digest())
+        recorder.save(complete=False, exit_code=None)
+    except (OSError, ValueError) as error:
+        raise pytest.UsageError(f"Shardproof: {error}") from error
+    config.pluginmanager.register(recorder, "shardproof-recorder")
+
+
+class Recorder:
+    def __init__(self, path: Path, shard: int, digest: str):
+        self.path = path
+        self.shard = shard
+        self.digest = digest
+        self.events = []
+        self.interrupted = False
+
+    def save(self, complete: bool, exit_code: int | None):
+        write_json(
+            self.path,
+            {
+                "schema": SCHEMA,
+                "manifest_sha256": self.digest,
+                "shard": self.shard,
+                "complete": complete,
+                "pytest_exit": exit_code,
+                "events": self.events,
+            },
+        )
+
+    def pytest_runtest_logreport(self, report):
+        outcome = report.outcome
+        if hasattr(report, "wasxfail"):
+            outcome = {"skipped": "xfailed", "passed": "xpassed"}.get(outcome, outcome)
+        self.events.append((report.nodeid, report.when, outcome))
+
+    def pytest_collectreport(self, report):
+        if report.failed:
+            self.interrupted = True
+
+    @pytest.hookimpl(optionalhook=True)
+    def pytest_testnodedown(self, node, error):
+        if error is not None:
+            self.interrupted = True
+
+    @pytest.hookimpl(trylast=True)
+    def pytest_sessionfinish(self, session, exitstatus):
+        complete = (
+            exitstatus in (pytest.ExitCode.OK, pytest.ExitCode.TESTS_FAILED)
+            and not self.interrupted
+            and not session.shouldstop
+            and not session.shouldfail
+        )
+        self.save(complete=complete, exit_code=int(exitstatus))

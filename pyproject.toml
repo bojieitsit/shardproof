@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytest-shardproof"
+version = "0.1.0a2"
+description = "Shardproof detects missing and duplicate tests across pytest jobs"
+readme = "docs/pypi.md"
+keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist"]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["pytest>=8.2,<10"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Pytest",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.optional-dependencies]
+parallel = ["pytest-split>=0.11,<0.12", "pytest-xdist>=3.6.1,<4"]
+dev = ["pytest-split>=0.11,<0.12", "pytest-xdist>=3.6.1,<4", "ruff>=0.14,<0.18"]
+
+[project.scripts]
+shardproof = "pytest_shardproof.cli:main"
+
+[project.entry-points.pytest11]
+shardproof = "pytest_shardproof.plugin"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]
