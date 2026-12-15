@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shardproof — Check Xcode, pytest and JUnit XML reports</title>
-  <meta name="description" content="Find missing and duplicate tests across Xcode or pytest jobs. Check existing JUnit XML reports for overlap offline, without rerunning tests.">
+  <meta name="description" content="Find missing and duplicate tests across Xcode and pytest jobs. Check JUnit XML for overlap or compare reports with a pytest collection to find missing tests.">
   <meta name="theme-color" content="#0c141e">
   <meta property="og:title" content="Shardproof — Every test. Exactly once.">
-  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Find overlap in existing JUnit XML reports.">
+  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Compare existing JUnit XML reports with a pytest collection.">
   <meta property="og:image" content="https://bojieitsit.github.io/shardproof/social-preview.png">
   <meta property="og:url" content="https://bojieitsit.github.io/shardproof/">
   <meta property="og:type" content="website">
@@ -36,7 +36,7 @@
   <header id="top">
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
-      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b4" aria-label="v0.1.0b4 release notes">v0.1.0b4</a>
+      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b5" aria-label="v0.1.0b5 release notes">v0.1.0b5</a>
       <div class="navlinks">
         <a href="#demo">Demo</a>
         <a href="#examples">Examples</a>
@@ -50,7 +50,7 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Find overlap in <a href="#install" id="try-junit">JUnit XML reports</a> without rerunning tests.</p>
+        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Compare <a href="#install" id="try-junit">JUnit XML reports</a> with your pytest collection.</p>
         <div class="cta">
           <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
@@ -217,7 +217,7 @@
         <h2 id="start-title">Run it locally</h2>
         <p id="install-detail" aria-live="polite">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
-        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
+        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
       </div>
       <div class="terminal">
         <div class="bar">
@@ -233,7 +233,7 @@
         <pre tabindex="0" aria-label="Commands"><code id="commands">brew tap bojieitsit/shardproof https://github.com/bojieitsit/shardproof.git
 brew install bojieitsit/shardproof/shardproof-xcode
 shardproof-xcode --demo</code></pre>
-        <div id="junit-cli" hidden>With the Python package installed<code>shardproof junit --reports first.xml second.xml --shards 2</code></div>
+        <div id="junit-cli" hidden>With the Python package and a saved pytest collection<code>shardproof junit --pytest-collection collected.txt --shards 2 --reports first.xml second.xml</code></div>
         <noscript><a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
       </div>
     </section>

@@ -37,7 +37,7 @@ With the plan and the two result files in your workspace, add this step to the v
     strict: true
 ```
 
-The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `v0.1.0-beta.1` packages the verifier from Shardproof 0.1.0b1 and expects a flat enumeration. The full example below pins the main repository action at the [0.1.0b4 commit](https://github.com/bojieitsit/shardproof/commit/a0547beec4c13c5baf6272ef9ddeae892514be34).
+The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `v0.1.0-beta.1` packages the verifier from Shardproof 0.1.0b1 and expects a flat enumeration. The full example below pins the main repository action at the [0.1.0b5 commit](https://github.com/bojieitsit/shardproof/commit/f79212dedf59cb3c1fef891b712c72dad8f37c97).
 
 The main repository action at `v0.1.0b5` accepts both flat and hierarchical enumerations and recognizes [Swift arguments that share a display label](xcode.md#swift-arguments-with-the-same-display-label). For [empty XCTest base classes](xcode.md#empty-xctest-classes), enumerate with `-test-enumeration-style hierarchical`.
 
@@ -93,7 +93,7 @@ verify:
       with:
         pattern: xcode-shard-${{ github.run_attempt }}-*
         path: results
-    - uses: bojieitsit/shardproof@a0547beec4c13c5baf6272ef9ddeae892514be34
+    - uses: bojieitsit/shardproof@f79212dedf59cb3c1fef891b712c72dad8f37c97
       id: distribution
       with:
         plan: expected/plan.json

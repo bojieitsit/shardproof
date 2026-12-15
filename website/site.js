@@ -166,7 +166,7 @@ function setupInstall() {
     ],
     junit: [
       "python3 -IS shardproof-junit.pyz \\\n  --shards 2 \\\n  --reports first.xml second.xml",
-      "Save the checker alongside two reports from the same run. Use Python 3.9+ to find IDs in both files. Tests absent from every report remain invisible.",
+      "Use Python 3.9+ to find overlap in two reports from the same run. To find missing tests too, pass the saved output of pytest --collect-only -q with --pytest-collection.",
       "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
     ],
     actions: [
