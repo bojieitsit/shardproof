@@ -4,7 +4,7 @@
 
 Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardproof compares the planned test IDs with the attempts recorded across all jobs and shows you the missing ID and the overlapping shards.
 
-The first integration is [pytest](https://pytest.org/) via the `pytest-shardproof` package. It works with manual splits, pytest-split and local pytest-xdist workers.
+The [pytest](https://pytest.org/) integration is available on PyPI as [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). It works with manual splits, pytest-split and local pytest-xdist workers.
 
 ![Shardproof finds 99 unique tests in 100 passes. Checkout case 100 is missing and case 50 ran in both shards.](docs/demo.gif)
 
@@ -14,12 +14,12 @@ The first integration is [pytest](https://pytest.org/) via the `pytest-shardproo
 
 ## Try the demo
 
-From the repository root, create a virtual environment and install the local package.
+Create a virtual environment with Python 3.11 or later and install the alpha from PyPI.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install .
+python -m pip install pytest-shardproof==0.1.0a2
 shardproof demo
 ```
 
@@ -27,10 +27,10 @@ On Windows PowerShell, create the environment with `py -m venv .venv` and activa
 
 The demo runs a small checkout suite in a temporary directory. It deliberately overlaps two groups and checks the exact missing and duplicate IDs. You should see `MISMATCH`. The inner verification returns 1 and the demo returns 0 when it reproduces the problem.
 
-To also try a clean split and a missing report with two local workers per job, run:
+To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install ".[parallel]"
+python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
 shardproof demo --all --xdist
 ```
 
@@ -38,7 +38,13 @@ shardproof demo --all --xdist
 
 Use Shardproof when **separate pytest invocations** should cover one suite exactly once. Keep your existing splitter. If you only run `pytest -n auto` in a single job, you probably don't need this.
 
-Install the checkout in the Python environment that runs your tests. For example, from a sibling project, use `python -m pip install "../shardproof[parallel]"`. The optional extra includes pytest-split and pytest-xdist. The plugin stays idle until you pass recording options.
+Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split and pytest-xdist, both included in the `parallel` extra.
+
+```bash
+python -m pip install "pytest-shardproof[parallel]==0.1.0a2"
+```
+
+To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
 
 ### 1. Collect the plan
 
@@ -90,6 +96,8 @@ Invalid arguments and unreadable manifests also return 2. A missing shard makes 
 ## GitHub Actions
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
+
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0a2"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0a2`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 
