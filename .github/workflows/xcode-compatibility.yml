@@ -1,6 +1,12 @@
 name: Xcode compatibility
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      alternate_runners:
+        description: Use macos-15-intel and macos-latest with the same Xcode versions
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,9 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: ${{ inputs.alternate_runners && 'macos-15-intel' || 'macos-15' }}
             xcode: "16.4"
-          - os: macos-26
+          - os: ${{ inputs.alternate_runners && 'macos-latest' || 'macos-26' }}
             xcode: "26.6"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -27,4 +33,6 @@ jobs:
       - name: Check iOS bundles and exported JSON
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
-        run: /usr/bin/python3 -IS scripts/check_xcode.py
+        run: |
+          uname -m
+          /usr/bin/python3 -IS scripts/check_xcode.py
