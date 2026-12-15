@@ -82,7 +82,7 @@ def check(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof",
-        description="Check pytest and Xcode splits or find overlap in JUnit XML.",
+        description="Check test distribution across pytest, Xcode or JUnit XML reports.",
     )
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -121,7 +121,7 @@ def main() -> int:
     summary_options(run)
     run.set_defaults(func=check)
     junit = sub.add_parser(
-        "junit", help="Find overlapping test IDs in existing JUnit XML reports."
+        "junit", help="Find overlap in JUnit XML and optionally check a pytest plan."
     )
     configure_junit(junit)
     xcode = sub.add_parser(

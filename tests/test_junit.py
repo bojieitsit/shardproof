@@ -1,12 +1,16 @@
 import json
 import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
 
+from pytest_shardproof.artifacts import Manifest
+
 CASE = '<testcase classname="cart.Checkout" name="pays[1]"/>'
 REPORT = f"<testsuite>{CASE}</testsuite>"
+PLAN = ("--pytest-collection=collected.txt", "--shards=2")
 
 
 def run(project: Path, *reports: str, code: int = 0, standalone: bool = False) -> str:
@@ -201,3 +205,129 @@ def test_recursive_patterns_and_unmatched_globs(tmp_path: Path) -> None:
     run(tmp_path, "**/*.xml", "--strict", code=1)
     run(tmp_path, "**/*.xml", "absent*.xml", "--strict", code=2)
     assert read(tmp_path)["status"] == "incomplete"
+
+
+@pytest.fixture
+def planned(tmp_path: Path) -> Path:
+    (tmp_path / "left.xml").write_text(REPORT, encoding="utf-8")
+    (tmp_path / "right.xml").write_text(REPORT.replace("[1]", "[2]"), encoding="utf-8")
+    (tmp_path / "collected.txt").write_text(
+        "cart.py::Checkout::pays[1]\ncart.py::Checkout::pays[2]\n"
+        "cart.py::Checkout::pays[private::3/4]\n\n3 tests collected in 0.02s\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_missing_without_overlap(planned: Path) -> None:
+    args = ("*.xml", *PLAN)
+    output = run(planned, *args)
+    result = read(planned)
+    assert "private::3/4" in output and "Warning only" in output
+    assert result["format"] == "shardproof.junit.pytest.v1"
+    assert result["missing"] == ["cart.py::Checkout::pays[private::3/4]"]
+    assert result["unexpected"] == result["duplicates"] == []
+    output = run(planned, *args, "--summary-only", "--strict", code=1)
+    assert "private" not in output + (planned / "summary.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_unexpected_without_missing(planned: Path) -> None:
+    (planned / "collected.txt").write_text(
+        "cart.py::Checkout::pays[1]\ncart.py::Checkout::pays[2]\n"
+        "2/5 tests collected (3 deselected) in 0.02s\n",
+        encoding="utf-8",
+    )
+    (planned / "left.xml").write_text(
+        REPORT.replace(CASE, CASE + CASE.replace("[1]", "[extra]")), encoding="utf-8"
+    )
+    output = run(planned, "*.xml", *PLAN, "--strict", code=1)
+    assert "extra" in output
+    assert read(planned)["missing"] == []
+    assert read(planned)["unexpected"] == [
+        {"classname": "cart.Checkout", "name": "pays[extra]", "shards": [1]}
+    ]
+
+
+@pytest.mark.parametrize(
+    "collection",
+    [
+        "",
+        "cart.py::Checkout::pays[1]\n",
+        "cart.py::Checkout::pays[1]\n2 tests collected in 0.01s",
+        "cart.py::Checkout::pays[1]\n1 test collected, 1 error in 0.01s",
+        "cart.py::Checkout::pays[1]\n1/3 tests collected (1 deselected) in 0.01s",
+        "cart.py::Checkout::pays[1]\ncart.py::Checkout::pays[1]\n2 tests collected in 0.01s",
+        "cart.py::Checkout::pays[1]\ncart/Checkout.py::pays[1]\n2 tests collected in 0.01s",
+        "cart.py::Checkout::pays[1]\ncart.py::Checkout::pays[2\n2 tests collected in 0.01s",
+        (
+            "cart.py::Checkout::pays[1]\ncart.py::Checkout::pays[2]\n"
+            "cart.py::Checkout::pays[\uffff]\n3 tests collected in 0.01s"
+        ),
+    ],
+)
+def test_incomplete_or_ambiguous_collection(planned: Path, collection: str) -> None:
+    (planned / "collected.txt").write_text(collection, encoding="utf-8")
+    output = run(planned, "*.xml", *PLAN, "--summary-only", code=2)
+    result = read(planned)
+    assert "pays" not in output
+    assert result["status"] == "incomplete" and result["errors"]
+    assert result["missing"] is result["unexpected"] is None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "<testsuite>",
+        REPORT.replace("<testsuite>", '<testsuite tests="2">'),
+        REPORT.replace("cart.", "custom.cart."),
+        REPORT.replace(CASE, CASE + '<testcase classname="" name="missing.py"/>'),
+        REPORT.replace(
+            CASE,
+            CASE + '<testcase classname="pytest" name="internal"><error/></testcase>',
+        ),
+    ],
+)
+def test_incompatible_xml_never_establishes_missing_tests(
+    planned: Path, bad: str
+) -> None:
+    (planned / "right.xml").write_text(bad, encoding="utf-8")
+    output = run(planned, "*.xml", *PLAN, code=2)
+    assert "unknown" in output
+    result = read(planned)
+    assert result["expected"] == 3 and result["status"] == "incomplete"
+    assert result["missing"] is result["unexpected"] is None
+
+
+def test_plan_requires_all_jobs_and_protects_the_input(planned: Path) -> None:
+    run(planned, "*.xml", PLAN[0], code=2)
+    assert read(planned)["missing"] is None
+    run(planned, "*.xml", PLAN[0], "--shards=3", code=2)
+    assert read(planned)["missing"] is None
+    path = planned / "collected.txt"
+    before = path.read_bytes()
+    run(planned, "*.xml", *PLAN, "--json=collected.txt", code=2)
+    assert path.read_bytes() == before
+
+
+def test_manifest_provides_the_shard_count_to_the_standalone_checker(
+    planned: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts" / "build_junit.py"
+    subprocess.run([sys.executable, "-IS", str(script)], cwd=planned, check=True)
+    monkeypatch.chdir(planned)
+    plan = Manifest.create(
+        2, ["cart.py::Checkout::pays[1]", "cart.py::Checkout::pays[2]"]
+    )
+    Path("plan.json").write_text(json.dumps(asdict(plan)), encoding="utf-8")
+    args = ("*.xml", "--manifest=plan.json", "--strict")
+    run(planned, *args, standalone=True)
+    result = read(planned)
+    assert result["shards"] == result["expected"] == 2
+    assert result["missing"] == [] and result["status"] == "passed"
+    run(planned, *args, "--shards=3", standalone=True, code=2)
+    assert read(planned)["missing"] is None
+    Path("left.xml").unlink()
+    run(planned, *args, standalone=True, code=2)
+    assert read(planned)["missing"] is None

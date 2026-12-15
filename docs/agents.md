@@ -75,7 +75,9 @@ Which IDs appear in both jobs? Can you tell whether any tests
 were omitted? Leave the reports and CI unchanged.
 ```
 
-The checker reports one cross-job duplicate in `shardproof.junit.v1`. There is no independent plan. The missing count is unknown even if the overlap check passes.
+The XML-only checker reports one cross-job duplicate in `shardproof.junit.v1`. The missing count is unknown even if the overlap check passes.
+
+If the checker supports [`--pytest-collection`](junit.md#check-a-pytest-collection), add `--pytest-collection examples/junit/collected.txt --shards 2` to compare the same reports with the independent plan. The `shardproof.junit.pytest.v1` result identifies the missing JPY case. With real reports, confirm the collection came from the same revision, run and environment. An incomplete comparison leaves `missing` and `unexpected` as `null`.
 
 ## What to trust for Xcode and pytest plans
 

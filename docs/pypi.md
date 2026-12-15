@@ -27,6 +27,16 @@ shardproof junit --reports first.xml second.xml --shards 2 --strict
 
 The checker finds `(classname, name)` pairs that occur in multiple reports. JUnit alone cannot tell you which tests were absent from all jobs. See the [LiteLLM example](https://github.com/bojieitsit/shardproof#litellm-example) and [standalone JUnit checker](https://github.com/bojieitsit/shardproof/blob/v0.1.0b4/docs/junit.md).
 
+Builds after beta 4 can also check an independent pytest collection. Collect the full suite without any shard selection. Use the same revision, pytest root and environment in the test jobs. Keep the original job exit codes visible.
+
+```bash
+python -m pytest --collect-only -q --color=no --disable-warnings > collected.txt
+shardproof junit --pytest-collection collected.txt --shards 2 \
+  --reports first.xml second.xml --strict
+```
+
+The final step can identify missing node IDs from standard pytest XML. If you already have a plan from `shardproof collect`, use `--manifest plan.json` in place of `--pytest-collection collected.txt --shards 2`.
+
 ## Use it in your suite
 
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.

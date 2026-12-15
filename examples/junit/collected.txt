@@ -1,0 +1,6 @@
+checkout.py::PaymentTests::test_total[USD]
+checkout.py::PaymentTests::test_total[EUR]
+checkout.py::PaymentTests::test_total[GBP]
+checkout.py::PaymentTests::test_total[JPY]
+
+4 tests collected in 0.00s

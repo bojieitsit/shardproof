@@ -6,11 +6,12 @@ These commands reproduce a test distribution error using two files from [SymPy 1
 
 Use an empty directory and a POSIX shell. We tested on macOS with Python 3.14. The commands download and execute third-party test code. Use an isolated environment you trust.
 
+For the XML check, first run `python3 -IS scripts/build_junit.py` in the Shardproof checkout and copy `dist/shardproof-junit.pyz` into the empty directory. This option is available from source after beta 4.
+
 ```bash
 python3.14 -m venv .venv
 . .venv/bin/activate
-python -m pip install "pytest-shardproof[parallel]==0.1.0b1" \
-  pytest==9.2.0 pytest-split==0.11.0 pytest-xdist==3.9.0 \
+python -m pip install pytest==9.2.0 pytest-split==0.11.0 \
   hypothesis==6.174.1 mpmath==1.4.1
 curl -fsSLo sympy-1.14.0.tar.gz https://files.pythonhosted.org/packages/source/s/sympy/sympy-1.14.0.tar.gz
 echo 'd3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517  sympy-1.14.0.tar.gz' | shasum -a 256 -c - &&
@@ -18,11 +19,39 @@ echo 'd3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517  sympy-1.
 cd sympy-1.14.0
 ```
 
-## Run both jobs with the same file order
+## Check the XML without a recording plugin
 
-Start without a `.test_durations` file. Collect the plan once. Each job runs two local xdist workers.
+Start without a `.test_durations` file. Collect the two files once. Then run two independent jobs with the same file order. Save a third report by reversing the files in job 2.
 
 ```bash
+power=sympy/core/tests/test_power.py
+numbers=sympy/core/tests/test_numbers.py
+python -m pytest --collect-only -q --color=no --disable-warnings \
+  "$power" "$numbers" > collected.txt
+
+run_xml_group() {
+  python -m pytest -q --disable-warnings --splits 2 --group "$1" \
+    --splitting-algorithm least_duration --junitxml "$2.xml" "$3" "$4"
+}
+
+run_xml_group 1 first "$power" "$numbers"
+run_xml_group 2 second "$power" "$numbers"
+run_xml_group 2 reversed "$numbers" "$power"
+
+python -IS ../shardproof-junit.pyz --pytest-collection collected.txt \
+  --shards 2 --reports first.xml second.xml --strict
+python -IS ../shardproof-junit.pyz --pytest-collection collected.txt \
+  --shards 2 --reports first.xml reversed.xml --strict
+```
+
+The first comparison exits with 0 for 155 unique IDs. The second exits with 1 for 154 unique IDs in 155 records. The missing ID is `sympy/core/tests/test_numbers.py::test_issue_3449`. Both reports include `test_issue_3449` from `test_power.py`. Pytest writes the expected failure as a skipped case in XML, so the XML summary shows two skips.
+
+## Optional replay with Shardproof recording and local workers
+
+This is the original experiment. Use a fresh checkout of the same archive with no `.test_durations` file. Each job runs two local xdist workers.
+
+```bash
+python -m pip install "pytest-shardproof[parallel]==0.1.0b1" pytest-xdist==3.9.0
 power=sympy/core/tests/test_power.py
 numbers=sympy/core/tests/test_numbers.py
 python -m pytest_shardproof collect --shards 2 --output plan.json -- "$power" "$numbers"

@@ -1,6 +1,6 @@
-# Find overlap across JUnit XML reports
+# Check test distribution across JUnit XML reports
 
-If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. You can check existing reports offline without installing a pytest plugin or rerunning the suite.
+If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. Add an [independent pytest collection](#check-a-pytest-collection) to find tests missing from every report. Both checks run offline and require no Shardproof plugin in the test jobs.
 
 ## Check your reports
 
@@ -39,7 +39,38 @@ python3 -IS dist/shardproof-junit.pyz \
   --reports examples/junit/first.xml .shardproof/second-fixed.xml --strict
 ```
 
-Expect four unique IDs and exit code 0. For a real overlap, correct the job selectors and compare fresh reports. **Tests absent from every report remain invisible.** JUnit reports alone provide no independent list of expected tests.
+Expect four unique IDs and exit code 0. For a real overlap, correct the job selectors and compare fresh reports. JUnit reports alone cannot tell you which IDs were expected.
+
+## Check a pytest collection
+
+**Unreleased.** Build the standalone checker from this checkout with `python3 -IS scripts/build_junit.py`. The 0.1.0b4 downloads support overlap checks only.
+
+Compare the two original XML files with the [four expected IDs](../examples/junit/collected.txt).
+
+```bash
+python3 -IS dist/shardproof-junit.pyz \
+  --pytest-collection examples/junit/collected.txt --shards 2 \
+  --reports examples/junit/first.xml examples/junit/second.xml --strict
+```
+
+The four records hide a missing `checkout.py::PaymentTests::test_total[JPY]` and a duplicate EUR case. Expect exit code 1. Substitute `.shardproof/second-fixed.xml` for the second file to see all four IDs accounted for and exit code 0.
+
+In CI, collect the full suite once with the same pytest root, environment and selection as the test jobs, with splitting disabled. Require a successful collection and save the complete UTF-8 output. The checker expects one node ID per line and the final pytest count. If plugins add extra output, use a manifest instead.
+
+```bash
+python -m pytest --collect-only -q --color=no --disable-warnings > collected.txt
+```
+
+Each test job can keep its usual `--junitxml` output. Gather the collection and XML files in a final job. Set `--shards` to the planned job count.
+
+```bash
+python3 -IS dist/shardproof-junit.pyz --pytest-collection collected.txt \
+  --shards 2 --reports first.xml second.xml --strict
+```
+
+If you already have a `plan.json` from [`shardproof collect`](../README.md#check-a-suite), use `--manifest plan.json` in place of `--pytest-collection collected.txt --shards 2`. The manifest supplies both the test IDs and the job count. Check it in the same revision and CI attempt.
+
+Use standard Python tests in `.py` files and pytest's default JUnit names. For example, `tests/cart.py::TestCart::test_total[JPY]` maps to `classname="tests.cart.TestCart"` and `name="test_total[JPY]"`. Custom prefixes and rewritten names can invalidate this mapping. Verify the source of each XML file separately because the reports carry no binding to the collection.
 
 ## Check a CI run
 
@@ -58,16 +89,19 @@ Supply at least two files. You can repeat `--reports` and mix paths with quoted 
 
 ## Read the result
 
-Shardproof compares the exact `(classname, name)` pair for each `testcase`, including parameter values. Check that the pair uniquely identifies a test across the suite. If separate tests share a pair, they can look like an overlap. Both attributes are required. The name must be nonblank. An explicit `classname=""` is valid, as in pytest reports for skipped modules.
+Shardproof compares the exact `(classname, name)` pair for each `testcase`, including parameter values. Check that the pair uniquely identifies a test across the suite. Two planned IDs that map to the same pair make the plan ambiguous. Without a plan they can look like an overlap. Both attributes are required. The name must be nonblank. The overlap check accepts an explicit `classname=""`, as in pytest reports for skipped modules.
 
 The checker reads `testcase` children of `testsuite`, including nested suites under `testsuite` or `testsuites`. Failed and skipped cases count as records. Repeats confined to one file are informational. Log text and properties are ignored. Reports with a DOCTYPE are rejected.
 
-The checker compares the IDs written by the reporter. A suite's `tests` counter may include subtests without individual XML rows. If a counter differs from the row count, Shardproof warns and keeps comparing the available IDs. Inspect the original job before interpreting a count difference as a missing test.
+A suite's `tests` counter may include subtests without individual XML rows. If the count differs from the row count, the overlap check warns and compares the available IDs. A check against a pytest plan returns `INCOMPLETE`.
 
-| Overlap check | Default exit | With `--strict` | Meaning |
+| Result | Default exit | With `--strict` | Meaning |
 | --- | ---: | ---: | --- |
-| PASSED | 0 | 0 | No ID appears in multiple files. |
-| MISMATCH | 0 | 1 | At least one ID appears in multiple files. |
-| INCOMPLETE | 2 | 2 | Reports are missing, invalid or unreadable. |
+| PASSED | 0 | 0 | No cross-report overlap. With a plan, the reported set matches the expected IDs. |
+| MISMATCH | 0 | 1 | At least one cross-report duplicate or, with a plan, a missing or unexpected ID. |
+| INCOMPLETE | 2 | 2 | Missing or invalid inputs. A plan also requires unambiguous IDs, consistent file counters and at least one planned ID in each report. |
 
-Use `--summary-only` to hide test IDs in the terminal. Publish the counts-only Markdown. Keep XML and detailed JSON private. The JSON format is `shardproof.junit.v1`. Numbers in `duplicates` and `repeats` index the `reports` paths starting at 1. `expected`, `missing` and `unexpected` are always `null`. If an input is invalid, counts include only the readable, valid reports. The `errors` and `warnings` lists explain the limitations.
+Use `--summary-only` to hide test IDs in the terminal. Publish the counts-only Markdown. Keep the plan, XML and detailed JSON private. In both formats, shard numbers in `duplicates` and `repeats` index the `reports` paths starting at 1.
+
+- **XML only** (`shardproof.junit.v1`). The fields `expected`, `missing` and `unexpected` are always `null`.
+- **XML with a pytest plan** (`shardproof.junit.pytest.v1`). `expected` counts planned tests. `missing` lists full pytest node IDs. Like `duplicates`, each entry in `unexpected` includes `classname`, `name` and `shards`. An incomplete check leaves `missing` and `unexpected` as `null`. Inspect `errors` and `warnings` before drawing conclusions.

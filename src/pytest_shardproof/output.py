@@ -13,6 +13,10 @@ from .verify import Summary
 SUMMARY_FORMAT = "shardproof.summary.v1"
 JUNIT_FORMAT = "shardproof.junit.v1"
 JUNIT_FOOTER = "JUnit reports alone cannot reveal tests missing from every job."
+JUNIT_PYTEST_FORMAT = "shardproof.junit.pytest.v1"
+JUNIT_PYTEST_FOOTER = (
+    "Check that the collection and XML reports belong to the same run."
+)
 
 
 def normalized(path: Path) -> Path:
@@ -45,6 +49,7 @@ def prepare_summaries(
             owned = isinstance(previous, dict) and previous.get("format") in (
                 SUMMARY_FORMAT,
                 JUNIT_FORMAT,
+                JUNIT_PYTEST_FORMAT,
             )
         else:
             text = path.read_text(encoding="utf-8")
@@ -54,6 +59,10 @@ def prepare_summaries(
             owned = owned or (
                 text.startswith("## Shardproof\n\n**JUnit overlap: ")
                 and text.endswith(JUNIT_FOOTER + "\n")
+            )
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**JUnit vs pytest: ")
+                and text.endswith(JUNIT_PYTEST_FOOTER + "\n")
             )
         if not owned:
             raise ValueError(f"{path}: refusing to overwrite an unrelated file")

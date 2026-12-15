@@ -10,16 +10,18 @@ from xml.parsers import expat
 
 from . import __version__
 from .artifacts import report_paths, write_json, write_text
+from .junit_plan import Case, load_plan
 from .output import (
     JUNIT_FOOTER,
     JUNIT_FORMAT,
+    JUNIT_PYTEST_FOOTER,
+    JUNIT_PYTEST_FORMAT,
     prepare_summaries,
     summary_exit,
     summary_options,
 )
 from .verify import overlaps
 
-Case = tuple[str, str]
 Matches = dict[Case, list[int]]
 RESULTS = {"failure": "failed", "error": "error", "skipped": "skipped"}
 
@@ -114,6 +116,13 @@ def entries(matches: Matches) -> list[dict]:
 
 
 @dataclass
+class Comparison:
+    expected: int | None = None
+    missing: list[str] | None = None
+    unexpected: Matches | None = None
+
+
+@dataclass
 class Audit:
     reports: list[Path]
     shards: int | None
@@ -124,25 +133,33 @@ class Audit:
     outcomes: Counter[str]
     errors: list[str]
     warnings: list[str]
+    comparison: Comparison | None = None
 
     @property
     def status(self) -> str:
         if self.errors:
             return "incomplete"
+        if self.comparison and (self.comparison.missing or self.comparison.unexpected):
+            return "mismatch"
         return "mismatch" if self.duplicates else "passed"
 
     def detail(self) -> dict:
+        plan = self.comparison
         return {
-            "format": JUNIT_FORMAT,
+            "format": JUNIT_PYTEST_FORMAT if plan else JUNIT_FORMAT,
             "status": self.status,
             "reports": [str(path) for path in self.reports],
             "shards": self.shards,
             "received": self.received,
             "recorded": sum(self.outcomes.values()),
             "unique": self.unique,
-            "expected": None,
-            "missing": None,
-            "unexpected": None,
+            "expected": plan.expected if plan else None,
+            "missing": plan.missing if plan else None,
+            "unexpected": (
+                entries(plan.unexpected)
+                if plan and plan.unexpected is not None
+                else None
+            ),
             "duplicates": entries(self.duplicates),
             "repeats": entries(self.repeats),
             "outcomes": dict(sorted(self.outcomes.items())),
@@ -151,7 +168,9 @@ class Audit:
         }
 
     def render(self, *, markdown: bool = False, show_ids: bool = False) -> str:
-        heading = f"JUnit overlap: {self.status.upper()}"
+        plan = self.comparison
+        title = "JUnit vs pytest" if plan else "JUnit overlap"
+        heading = f"{title}: {self.status.upper()}"
         metrics = {
             "Valid reports": f"{self.received}/{self.shards or len(self.reports)}",
             "Test case records": sum(self.outcomes.values()),
@@ -160,6 +179,12 @@ class Audit:
             "Within-report repeats": len(self.repeats),
             "Missing tests": "unknown",
         }
+        if plan:
+            metrics["Planned tests"] = plan.expected or "unknown"
+            metrics["Unexpected IDs"] = "unknown"
+            if plan.missing is not None and plan.unexpected is not None:
+                metrics["Missing tests"] = len(plan.missing)
+                metrics["Unexpected IDs"] = len(plan.unexpected)
         if self.warnings:
             metrics["Report count warnings"] = len(self.warnings)
         if markdown:
@@ -182,7 +207,15 @@ class Audit:
             lines.extend(f"  ERROR  {reason}" for reason in self.errors)
             lines.extend(f"  WARNING  {reason}" for reason in self.warnings)
             if show_ids:
+                if plan and plan.missing:
+                    lines.append("\nMissing:")
+                    lines.extend(f"  {node!r}" for node in plan.missing[:20])
+                    if len(plan.missing) > 20:
+                        lines.append(
+                            f"  ... {len(plan.missing) - 20} more. Use --json for all IDs."
+                        )
                 for title, matches in [
+                    ("Unexpected", plan.unexpected if plan else None),
                     ("Duplicate", self.duplicates),
                     ("Repeated", self.repeats),
                 ]:
@@ -198,13 +231,31 @@ class Audit:
                         lines.append(
                             f"  ... {len(matches) - 20} more. Use --json for all IDs."
                         )
-        lines.extend(["", JUNIT_FOOTER, ""])
+        lines.extend(["", JUNIT_PYTEST_FOOTER if plan else JUNIT_FOOTER, ""])
         return "\n".join(lines)
 
 
-def audit(paths: list[Path], shards: int | None, errors: list[str]) -> Audit:
+def audit(
+    paths: list[Path],
+    shards: int | None,
+    errors: list[str],
+    *,
+    collection: Path | None = None,
+    manifest: Path | None = None,
+) -> Audit:
     issues = list(errors)
     warnings = []
+    comparison = None
+    expected = {}
+    if collection is not None or manifest is not None:
+        comparison = Comparison()
+        try:
+            expected, shards = load_plan(collection, manifest, shards)
+            comparison.expected = len(expected)
+        except OSError:
+            issues.append("Cannot read the pytest plan")
+        except ValueError as error:
+            issues.append(str(error))
     if len(paths) < 2:
         issues.append("Provide at least two JUnit reports, one per shard")
     if shards is not None and shards < 2:
@@ -232,15 +283,29 @@ def audit(paths: list[Path], shards: int | None, errors: list[str]) -> Audit:
             issues.append(f"Report {index}: {error}")
             continue
         received += 1
-        if count_warning:
+        if count_warning and comparison:
+            issues.append(f"Report {index}: suite count differs from testcase rows")
+        elif count_warning:
             warnings.append(
                 f"Report {index}: suite count differs from testcase rows. "
                 "Only reported IDs were compared."
             )
+        if expected and not any(key in expected for key, _ in cases):
+            issues.append(
+                f"Report {index}: no IDs match the plan. Check the root and JUnit prefix."
+            )
+        if comparison and any(
+            not key[0].strip() or (key == ("pytest", "internal") and outcome == "error")
+            for key, outcome in cases
+        ):
+            issues.append(f"Report {index}: pytest collection or internal error row")
         for key, outcome in cases:
             hits[key].append(index)
             outcomes[outcome] += 1
     duplicates, repeats = overlaps(hits)
+    if comparison and not issues:
+        comparison.missing = sorted(expected[key] for key in expected.keys() - hits)
+        comparison.unexpected = {key: hits[key] for key in hits.keys() - expected}
     return Audit(
         paths,
         shards,
@@ -251,13 +316,21 @@ def audit(paths: list[Path], shards: int | None, errors: list[str]) -> Audit:
         outcomes,
         issues,
         warnings,
+        comparison,
     )
 
 
 def check_junit(args: argparse.Namespace) -> int:
     paths, errors = report_paths(args.reports, recursive=True)
-    prepare_summaries(paths, args.json, args.markdown)
-    result = audit(paths, args.shards, errors)
+    plan = args.pytest_collection or args.manifest
+    prepare_summaries([*paths, plan] if plan else paths, args.json, args.markdown)
+    result = audit(
+        paths,
+        args.shards,
+        errors,
+        collection=args.pytest_collection,
+        manifest=args.manifest,
+    )
     text = result.render(show_ids=not args.summary_only)
     encoding = sys.stdout.encoding or "utf-8"
     print(text.encode(encoding, "backslashreplace").decode(encoding), end="")
@@ -278,6 +351,17 @@ def configure_junit(parser: argparse.ArgumentParser) -> None:
         help="One JUnit XML file per job. Supply two or more paths or quoted globs.",
     )
     parser.add_argument("--shards", type=int, help="Require this many report files.")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--pytest-collection",
+        type=Path,
+        help="Compare native pytest XML with pytest --collect-only -q output. Requires --shards.",
+    )
+    source.add_argument(
+        "--manifest",
+        type=Path,
+        help="Compare native pytest XML with a plan from shardproof collect.",
+    )
     summary_options(parser)
     parser.epilog = JUNIT_FOOTER
     parser.set_defaults(func=check_junit)
@@ -286,7 +370,7 @@ def configure_junit(parser: argparse.ArgumentParser) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof-junit",
-        description="Find overlapping (classname, name) pairs in JUnit XML reports.",
+        description="Find overlap in JUnit XML and optionally check a pytest plan.",
     )
     configure_junit(parser)
     try:

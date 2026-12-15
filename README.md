@@ -9,8 +9,8 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 | Test runner or report | Get started |
 | --- | --- |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-xcode.pyz) |
-| **pytest** · manual splits, pytest-split and local xdist | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
-| **JUnit XML** · existing reports | [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b4/shardproof-junit.pyz) · [Check for overlap offline](#junit-xml) · [LiteLLM example](#litellm-example) |
+| **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
+| **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing pytest tests from source](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
 
 **[Beta 4](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b4)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
@@ -65,9 +65,17 @@ Already have one JUnit XML file per job? Download [shardproof-junit.pyz](https:/
 python3 -IS shardproof-junit.pyz --reports 'reports/*.xml' --shards 2
 ```
 
-Set `--shards` to your planned job count. The checker compares exact `(classname, name)` pairs, including parameter values. Add `--strict` to exit with code 1 on overlap. **Tests missing from every report remain unknown.**
+Set `--shards` to your planned job count. The checker compares exact `(classname, name)` pairs, including parameter values. Add `--strict` to exit with code 1 on overlap. XML alone cannot reveal tests missing from every report.
 
-The [JUnit guide](docs/junit.md) includes two sample reports, a corrected split and the equivalent `shardproof junit` command for the Python package.
+**From source, before the next release.** For pytest jobs, collect the full suite once and compare it with the reports in a final CI step. No Shardproof plugin is required in the test jobs. Build the [standalone checker](docs/junit.md#check-a-pytest-collection) from this checkout and use it in your project.
+
+```bash
+python -m pytest --collect-only -q --color=no --disable-warnings > collected.txt
+python3 -IS shardproof-junit.pyz --pytest-collection collected.txt \
+  --shards 2 --reports first.xml second.xml --strict
+```
+
+Use the same revision, pytest root and environment for the collection and both jobs. Keep your existing `--junitxml` commands and job exit codes. [Try the sample](docs/junit.md#check-a-pytest-collection) or [reproduce the SymPy result without xdist](docs/sympy.md#check-the-xml-without-a-recording-plugin).
 
 ### LiteLLM example
 
@@ -124,7 +132,7 @@ Duplicate:
 
 Use Shardproof when **separate pytest invocations** should cover one suite exactly once. Keep your existing splitter. If you only run `pytest -n auto` in a single job, you probably don't need this.
 
-Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split and pytest-xdist, both included in the `parallel` extra.
+Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split, included in the `parallel` extra.
 
 ```bash
 python -m pip install "pytest-shardproof[parallel]==0.1.0b4"
@@ -147,16 +155,16 @@ If you usually run `python -m pytest`, use `python -m pytest_shardproof collect`
 Give each job a copy of the **same plan** and its own output path. Try both commands locally with a suite of at least two tests.
 
 ```bash
-pytest --splits 2 --group 1 -n 2 \
+pytest --splits 2 --group 1 \
   --shardproof-manifest .shardproof/plan.json \
   --shardproof-output .shardproof/shard-1.json
 
-pytest --splits 2 --group 2 -n 2 \
+pytest --splits 2 --group 2 \
   --shardproof-manifest .shardproof/plan.json \
   --shardproof-output .shardproof/shard-2.json
 ```
 
-Shardproof reads the one-based shard number from pytest-split. For manual splits, replace `--splits 2 --group 1` with `--shardproof-shard 1` and your own selection. Omit `-n 2` to run without xdist. The controller records setup, call and teardown events.
+Shardproof reads the one-based shard number from pytest-split. For manual splits, replace `--splits 2 --group 1` with `--shardproof-shard 1` and your own selection. If your jobs already use local pytest-xdist workers, keep your usual `-n` setting. The controller records setup, call and teardown events.
 
 ### 3. Verify the reports
 
@@ -192,7 +200,7 @@ Start in warning mode by omitting `--strict`. Keep reports in a fresh directory 
 ## Pytest limits
 
 - Each plan covers one Python version, platform, pytest version, revision and CI attempt. Run verification separately for each environment in a matrix.
-- A random run ID and a SHA-256 digest tie reports to a particular collection. Git HEAD is checked when available, with GITHUB_SHA as a fallback. Dirty working trees, dependency changes and forged artifacts are outside this check.
+- A random run ID and a SHA-256 digest tie Shardproof JSON reports to a particular collection. Git HEAD is checked when available, with GITHUB_SHA as a fallback. JUnit XML lacks this binding. Dirty working trees, dependency changes and forged artifacts are outside this check.
 - Collection imports project code and executes hooks. Use a trusted checkout. Collection adds work to CI and requires stable, unique IDs. Tests excluded from the plan and all jobs are invisible.
 - Subtests count toward their parent test's outcome on pytest 9 and on pytest 8 with the optional `pytest-subtests` plugin. Shardproof checks the distribution of collected IDs, so it cannot detect missing iterations inside a test.
 - Use one nonempty report per shard. Intentional overlap, automatic retries, distributed workers on different hosts and partial reruns are outside the supported scope. Repeated attempts within a shard are reported separately.

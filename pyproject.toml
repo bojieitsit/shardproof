@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "pytest-shardproof"
 dynamic = ["version"]
-description = "Find missing and duplicate tests in pytest and Xcode jobs, and overlaps in JUnit XML"
+description = "Check pytest and Xcode test distribution across CI jobs, including existing JUnit XML reports"
 readme = "docs/pypi.md"
 keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest", "junit", "junitxml"]
 license = "MIT"

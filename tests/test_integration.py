@@ -150,6 +150,61 @@ def test_junit_audits_uninstrumented_pytest_jobs(
     ]
 
 
+def test_junit_compares_real_pytest_collection_without_plugins(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
+    suite = project / "tests"
+    suite.mkdir()
+    (suite / "test_cart.py").write_text(
+        """
+import pytest
+
+class TestCart:
+    @pytest.mark.parametrize("region", ["us::east", "eu::west"])
+    def test_total(self, region):
+        assert region
+""",
+        encoding="utf-8",
+    )
+    command = (sys.executable, "-m", "pytest", "-q", "--color=no")
+    collection = subprocess.check_output(
+        [*command, "--collect-only"], cwd=project, timeout=60
+    )
+    (project / "collected.txt").write_bytes(collection)
+    check = (
+        "shardproof",
+        "junit",
+        "--pytest-collection=collected.txt",
+        "--shards=2",
+        "--reports",
+        "a.xml",
+        "b.xml",
+        "--strict",
+        "--json=summary.json",
+    )
+    run(project, *command, "-k", "east", "--junitxml=a.xml")
+    run(project, *command, "-k", "east", "--junitxml=b.xml")
+    run(project, *check, code=1)
+    summary = json.loads((project / "summary.json").read_text(encoding="utf-8"))
+    assert summary["expected"] == summary["recorded"] == 2
+    assert summary["missing"] == ["tests/test_cart.py::TestCart::test_total[eu::west]"]
+    assert summary["duplicates"] == [
+        {
+            "classname": "tests.test_cart.TestCart",
+            "name": "test_total[us::east]",
+            "shards": [1, 2],
+        }
+    ]
+
+    run(project, *command, "-k", "west", "--junitxml=b.xml")
+    run(project, *check)
+    fixed = json.loads((project / "summary.json").read_text(encoding="utf-8"))
+    assert fixed["status"] == "passed"
+    assert fixed["missing"] == fixed["duplicates"] == fixed["unexpected"] == []
+
+
 def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
     collect(project)
     for shard in (1, 2):

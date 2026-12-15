@@ -46,7 +46,11 @@ shardproof junit --reports first.xml second.xml --shards 2 \
 
 Read `shardproof.junit.v1` separately. A `passed` status (0) means no reported pair of `classname` and `name` appears in multiple files. For `mismatch` (strict exit 1), look up each duplicate's one-based shard numbers in `reports`. Within-file repeats are informational. Inspect `warnings` about suite totals. Recover missing or invalid reports for `incomplete` (2). Never infer which tests were absent from all reports.
 
-## Interpret a plan-based check
+**JUnit XML with a pytest plan.** If the checker lists `--pytest-collection` in its help and the original full `pytest --collect-only -q` output is available, add `--pytest-collection collected.txt` to the XML command above. Keep `--shards`. Alternatively, pass `--manifest plan.json` from `shardproof collect`. Confirm the revision, environment and run attempt separately. XML has no run binding.
+
+Read `shardproof.junit.pytest.v1` separately. On a complete comparison, `missing` lists pytest node IDs and `unexpected` lists JUnit pairs with their report numbers. A mismatch also includes cross-report duplicates. If the check is incomplete, the missing count is unknown. Never infer test outcomes from presence alone.
+
+## Interpret Xcode and recorded pytest checks
 
 Check that the new file has `format` equal to `shardproof.summary.v1`. Reconcile its `status` with the process exit code. For a GitHub Action run use step outputs `status` and `exit-code`. Counts alone cannot identify individual tests.
 
