@@ -6,10 +6,10 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 
 | Test runner | Get started |
 | --- | --- |
-| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0a4/shardproof-xcode.pyz) |
+| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b1/shardproof-xcode.pyz) |
 | **pytest** · manual splits, pytest-split and local xdist | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
 
-**Alpha** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Troubleshooting](docs/troubleshooting.md)
+**[Beta 1](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b1)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Troubleshooting](docs/troubleshooting.md)
 
 ## Xcode
 
@@ -32,18 +32,18 @@ shardproof-xcode --plan plan.json --shards 2 \
   --results first.xcresult second.xcresult --strict
 ```
 
-The [GitHub Action](docs/github-actions-xcode.md) accepts result bundles on macOS or exported JSON on Linux. No changes to your app or test targets are required. The preview checks functions, including parameterized Swift tests, once per collected ID. See [supported configurations](docs/xcode.md#what-the-preview-checks).
+The [GitHub Action](docs/github-actions-xcode.md) accepts result bundles on macOS or exported JSON on Linux. No changes to your app or test targets are required. Shardproof counts each parameterized Swift test once per function. [Tested on Xcode 16.4, 26.6 and 27.2](docs/xcode.md#what-shardproof-checks).
 
 ## Try the demo
 
 ![Shardproof finds 99 unique tests in 100 passes. Checkout case 100 is missing and case 50 ran in both shards.](docs/demo.gif)
 
-The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virtual environment and install the alpha from PyPI.
+The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virtual environment and install the beta from PyPI.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0a4
+python -m pip install pytest-shardproof==0.1.0b1
 shardproof demo
 ```
 
@@ -54,7 +54,7 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a4"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b1"
 shardproof demo --all --xdist
 ```
 
@@ -86,7 +86,7 @@ Use Shardproof when **separate pytest invocations** should cover one suite exact
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split and pytest-xdist, both included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a4"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b1"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -144,7 +144,7 @@ For XCTest and Swift Testing, use the [Xcode action](docs/github-actions-xcode.m
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0a4"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0a4`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b1"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b1`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 
@@ -153,7 +153,7 @@ Start in warning mode by omitting `--strict`. Keep reports in a fresh directory 
 - Each plan covers one Python version, platform, pytest version, revision and CI attempt. Run verification separately for each environment in a matrix.
 - A random run ID and a SHA-256 digest tie reports to a particular collection. Git HEAD is checked when available, with GITHUB_SHA as a fallback. Dirty working trees, dependency changes and forged artifacts are outside this check.
 - Collection imports project code and executes hooks. Use a trusted checkout. Collection adds work to CI and requires stable, unique IDs. Tests excluded from the plan and all jobs are invisible.
-- Pytest 9 subtests count toward their parent test's outcome. Shardproof checks the distribution of collected IDs, so it cannot detect missing iterations inside a test.
+- Subtests count toward their parent test's outcome on pytest 9 and on pytest 8 with the optional `pytest-subtests` plugin. Shardproof checks the distribution of collected IDs, so it cannot detect missing iterations inside a test.
 - Use one nonempty report per shard. Intentional overlap, automatic retries, distributed workers on different hosts and partial reruns are outside the supported scope. Repeated attempts within a shard are reported separately.
 
 [Contribution guide](CONTRIBUTING.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)

@@ -38,7 +38,7 @@ Look for early exits in fixtures and collection hooks. A call to `pytest.exit()`
 
 ## Test IDs end in an xdist group name
 
-With `--dist=loadgroup`, older versions of pytest-xdist append a scheduling group such as `@db` to the worker's test IDs. This can cause a false mismatch on Shardproof 0.1.0a4. Upgrade to [pytest-xdist 3.9 or later](https://pytest-xdist.readthedocs.io/en/stable/changelog.html#pytest-xdist-3-9-0-2026-12-08) if you need a workaround on that release. Collect a fresh plan and rerun all jobs. Avoid trimming IDs in saved reports, as parameter values can also contain `@`.
+With `--dist=loadgroup`, older versions of pytest-xdist append a scheduling group such as `@db` to the worker's test IDs. This can cause a false mismatch on Shardproof 0.1.0a4. Upgrade Shardproof to 0.1.0b1 or later in every job. If you need to stay on the alpha, upgrade to [pytest-xdist 3.9 or later](https://pytest-xdist.readthedocs.io/en/stable/changelog.html#pytest-xdist-3-9-0-2026-12-08). Collect a fresh plan and rerun all jobs. Avoid trimming IDs in saved reports, as parameter values can also contain `@`.
 
 ## Unexpected test phase with pytest 9 subtests
 

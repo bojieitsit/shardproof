@@ -9,7 +9,7 @@ For XCTest and Swift Testing, `shardproof xcode --demo` replays a local SnapKit 
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0a4
+python -m pip install pytest-shardproof==0.1.0b1
 shardproof demo
 ```
 
@@ -22,7 +22,7 @@ In a [local experiment with two SymPy test files](https://github.com/bojieitsit/
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0a4"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b1"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json
@@ -35,6 +35,6 @@ Use the same plan, checkout, Python environment and CI attempt for all jobs. Kee
 
 An incomplete run exits with 2. A mismatch exits with 1 in strict mode and warns otherwise. Use `--summary-only` to hide test IDs in verification logs. Keep raw JSON private if your parameters include sensitive data.
 
-Alpha software. Python 3.11+ and pytest 8.2 to 9.x. MIT licensed.
+Beta software. Python 3.11+ and pytest 8.2 to 9.x. MIT licensed.
 
 [GitHub Actions example](https://github.com/bojieitsit/shardproof/blob/main/.github/workflows/shards.yml) · [Troubleshooting](https://github.com/bojieitsit/shardproof/blob/main/docs/troubleshooting.md) · [Report a bug](https://github.com/bojieitsit/shardproof/issues/new/choose)

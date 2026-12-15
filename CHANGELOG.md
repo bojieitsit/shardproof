@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b1
 
-- Treat an interrupted collection or run as incomplete even when `pytest.exit()` returns 0 or 1. Another job covering the remaining IDs can no longer hide that interruption.
+- Discard interrupted collections and mark interrupted test runs as `INCOMPLETE` even when `pytest.exit()` returns 0 or 1. Another job covering the remaining IDs can no longer hide that interruption.
 - Preserve test IDs with `--dist=loadgroup` on older pytest-xdist versions, including parameter values containing `@`.
 - Recognize the optional `pytest-subtests` plugin on pytest 8. Count each collected parent once, just as with built-in subtests on pytest 9.
-- Add a [simulator check](examples/ios/README.md#check-a-local-xcode-installation) that compares actual result bundles and exported JSON against the same expected split.
+- Add a [simulator check](examples/ios/README.md#check-a-local-xcode-installation) that compares actual result bundles and exported JSON against the same expected split. Verified on [Xcode 16.4 and 26.6](https://github.com/bojieitsit/shardproof/actions/runs/49535131566) and locally on Xcode 27.2.
 
 ## 0.1.0a4
 

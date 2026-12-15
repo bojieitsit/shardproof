@@ -1,6 +1,6 @@
 # Check XCTest and Swift Testing jobs
 
-Use this preview when separate `xcodebuild` jobs should cover one test plan exactly once. Keep your existing splitter. Shardproof compares the enabled test functions in a full enumeration with the functions recorded in each job's result bundle. It runs locally and requires no app dependency, test observer or signing change.
+Use Shardproof when separate `xcodebuild` jobs should cover one test plan exactly once. Keep your existing splitter. Shardproof compares the enabled test functions in a full enumeration with the functions recorded in each job's result bundle. It runs locally and requires no app dependency, test observer or signing change.
 
 ## Install on macOS
 
@@ -14,8 +14,8 @@ The demo replays sanitized local SnapKit results offline and exits successfully 
 
 ## Other installation options
 
-- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0a4/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
-- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0a4/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b1/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b1/), run `shardproof xcode --demo`. Both commands accept the same inputs.
 
 ## Try it in a checkout
 
@@ -73,9 +73,11 @@ xcrun xcresulttool get test-results tests --path first.xcresult > first.json
 
 Invalid arguments or an unusable plan exit with code 2. Use `--summary-only` for counts in public logs. The Markdown summary omits test IDs. Treat raw exports, bundles and detailed JSON as private artifacts.
 
-## What the preview checks
+## What Shardproof checks
 
-- Tested locally with Xcode 27.2 on the iOS 27.2 simulator. The input is a single flat plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
+We tested the [mixed XCTest and Swift Testing example](../examples/ios/README.md) on iPhone simulators with [Xcode 16.4 on Intel](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509331447), [Xcode 26.6 on Apple silicon](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509330594) and Xcode 27.2 locally. All three detected the same missing and duplicate functions in both result bundles and JSON exports.
+
+- Use a single flat plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
 - The identity is the bundle name plus the case's `nodeIdentifier`. Swift display names can differ from function names. A [parameterized test](https://developer.apple.com/documentation/testing/parameterizedtesting) counts once per function, including its argument labels. Missing individual argument values are outside this check.
 - Passed, failed, skipped and expected failures all count as attempts. Always require the original test jobs. A successful distribution check can contain a test failure.
 - Run separate checks for each matrix configuration. Explicit repetitions, retry nodes and multi-destination reports produce `INCOMPLETE`. Do not merge bundles before verification.

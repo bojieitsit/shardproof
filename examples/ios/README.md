@@ -1,6 +1,6 @@
 # Run the iOS checkout example
 
-The [test source](Tests/CheckoutTests.swift) contains two XCTest methods and two Swift Testing functions. One Swift function takes two arguments in separate invocations. The Xcode enumeration lists four functions. The [exports](exports) come from actual simulator runs with timing fields removed and simulator identifiers replaced.
+The [test source](Tests/CheckoutTests.swift) contains two XCTest methods and two Swift Testing functions. One Swift function runs twice with different argument values. The Xcode enumeration lists four functions. The [exports](exports) come from actual simulator runs with timing fields removed and simulator identifiers replaced.
 
 For an offline check, follow the [Xcode guide](../../docs/xcode.md). To generate new bundles, use Xcode, a local iOS simulator and [XcodeGen](https://github.com/yonaskolb/XcodeGen). XcodeGen only creates this sample project. It is optional for verifying your own project.
 

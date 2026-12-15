@@ -7,7 +7,7 @@ Run Shardproof once after all test jobs finish. The action compares the enabled 
 With the plan and the two result files in your workspace, add this step to the verification job.
 
 ```yaml
-- uses: bojieitsit/shardproof@v0.1.0a4
+- uses: bojieitsit/shardproof@v0.1.0b1
   id: distribution
   with:
     plan: plan.json
@@ -70,7 +70,7 @@ verify:
       with:
         pattern: xcode-shard-${{ github.run_attempt }}-*
         path: results
-    - uses: bojieitsit/shardproof@v0.1.0a4
+    - uses: bojieitsit/shardproof@v0.1.0b1
       id: distribution
       with:
         plan: expected/plan.json
