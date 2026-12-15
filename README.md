@@ -9,7 +9,7 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b1/shardproof-xcode.pyz) |
 | **pytest** · manual splits, pytest-split and local xdist | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
 
-**[Beta 1](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b1)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Troubleshooting](docs/troubleshooting.md)
+**[Beta 1](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b1)** · [MIT](LICENSE) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
 Find [Shardproof for Xcode on GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode) or [try it on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required for the demo.
 

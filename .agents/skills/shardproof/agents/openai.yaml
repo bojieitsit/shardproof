@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shardproof"
+  short_description: "Find missing and duplicate tests across CI jobs"
+  default_prompt: "Use $shardproof to check whether every planned test has exactly one recorded attempt across these CI jobs."

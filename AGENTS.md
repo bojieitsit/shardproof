@@ -1,0 +1,36 @@
+# Working on Shardproof
+
+These are contributor instructions. For an audit of another project's CI, use the [Shardproof skill](.agents/skills/shardproof/SKILL.md) and [agent guide](docs/agents.md).
+
+## Find the change
+
+- `src/pytest_shardproof/cli.py` collects pytest IDs. `plugin.py` records attempts on the controller, including local xdist events. `artifacts.py` binds reports to a manifest and run context.
+- `xcode.py` reads flat enumerations, exported JSON and result bundles. Both runners use `verify.summarize`, `render.py` and `output.py`. Check both runners after a shared change.
+- `scripts/build_xcode.py` lists the modules bundled in the standalone checker. Keep that import graph compatible with Python 3.9 and the standard library alone. The pytest package requires Python 3.11+.
+- `action.yml` runs the local implementation. The [Marketplace action](https://github.com/bojieitsit/shardproof-action) is a separate distribution. The demo workflow pins a published commit, so it cannot validate an uncommitted change.
+
+## Preserve the contract
+
+- Compare complete test IDs. Test outcomes and distribution are independent. Failed and skipped attempts still count. Keep the original test job exit codes visible.
+- An incomplete or incompatible run cannot establish which tests are missing. Preserve exit 2 and the unknown count. Mismatches warn by default and return 1 with `--strict`.
+- Keep raw IDs out of Markdown summaries. Use synthetic fixtures or sanitized exports. Keep private plans, bundles and detailed JSON out of Git.
+- For behavior changes, reproduce the case in `tests/test_verification.py`, `tests/test_integration.py` or `tests/test_xcode.py` before fixing it. Check the user-facing result and exit code. Keep code, documentation and commit messages in English.
+
+## Verify locally
+
+Use the development environment from [CONTRIBUTING.md](CONTRIBUTING.md). Run from the repository root.
+
+```bash
+python -m pytest -q
+ruff check .
+ruff format --check .
+```
+
+For recording changes, exercise both independent pytest jobs and local workers with `shardproof demo --all --xdist`. For Xcode or shared logic, check both recorded examples.
+
+```bash
+python3 -IS scripts/check_xcode.py --replay
+python3 -IS scripts/check_xcode.py --ui --replay
+```
+
+Each replay expects a clean split and a deliberate mismatch. It checks recorded reports. Describe a live simulator run only if you ran one. See the [unit](examples/ios/README.md) and [UI](examples/ios-ui/README.md) examples for live checks.
