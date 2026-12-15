@@ -23,7 +23,7 @@ def read(path: Path) -> dict:
 
 def run(
     project: Path,
-    *results: Path,
+    *results: Path | str,
     code: int = 0,
     plan: Path = PLAN,
     strict: bool = True,
@@ -64,6 +64,21 @@ def test_xctest_and_parameterized_swift_testing_count_once(tmp_path: Path) -> No
     assert summary["status"] == "passed"
     assert summary["expected"] == summary["recorded"] == summary["unique"] == 4
     assert summary["outcomes"] == {"passed": 4}
+
+
+def test_repeated_results_cannot_hide_extra_jobs(tmp_path: Path) -> None:
+    output = run(tmp_path, DRIFT, "--results", CART, SHIPPING, code=2)
+    assert "More result paths than expected shards" in output
+    summary = read(tmp_path / "summary.json")
+    assert summary["status"] == "incomplete"
+    assert summary["missing"] == []
+
+
+def test_repeated_results_keep_shard_order(tmp_path: Path) -> None:
+    run(tmp_path, CART, "--results", SHIPPING)
+    assert read(tmp_path / "summary.json")["status"] == "passed"
+    output = run(tmp_path, CART, "--results", tmp_path / "lost.json", code=2)
+    assert "Shard 2: cannot read result" in output
 
 
 def test_swift_testing_ui_jobs_detect_a_repeated_selection(tmp_path: Path) -> None:

@@ -112,7 +112,11 @@ def main() -> int:
     run = sub.add_parser("verify", help="Compare shard reports against the manifest.")
     run.add_argument("--manifest", required=True, type=Path)
     run.add_argument(
-        "--reports", required=True, nargs="+", help="Report paths or glob patterns."
+        "--reports",
+        required=True,
+        action="extend",
+        nargs="+",
+        help="Report paths or glob patterns. Repeat to add more reports.",
     )
     summary_options(run)
     run.set_defaults(func=check)

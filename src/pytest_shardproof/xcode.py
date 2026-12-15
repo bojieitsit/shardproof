@@ -250,9 +250,13 @@ def configure_xcode(xcode: argparse.ArgumentParser) -> None:
     xcode.add_argument("--shards", type=int, help="Expected number of jobs.")
     xcode.add_argument(
         "--results",
+        action="extend",
         nargs="+",
         type=Path,
-        help="One .xcresult bundle or xcresulttool tests JSON per job, in shard order.",
+        help=(
+            "One .xcresult bundle or xcresulttool tests JSON per job, in shard order. "
+            "Repeat to append more results."
+        ),
     )
     summary_options(xcode)
     xcode.set_defaults(func=check_xcode)

@@ -127,6 +127,17 @@ def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
     assert summary["duplicates"] == {}
 
 
+def test_repeated_reports_cannot_hide_an_unmatched_glob(project: Path) -> None:
+    collect(project)
+    first = record(project, 1, "--splits=2", "--group=1")
+    second = record(project, 2, "--splits=2", "--group=2")
+    summary = verify(project, "lost-*.json", "--reports", first, second, code=2)
+    assert summary["status"] == "incomplete"
+    assert summary["errors"] == ["No report matching 'lost-*.json'"]
+    assert summary["missing"] == []
+    assert verify(project, first, "--reports", second)["status"] == "passed"
+
+
 def test_loadgroup_preserves_ids_and_detects_overlap(project: Path) -> None:
     collect(
         project,
