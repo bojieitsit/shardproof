@@ -4,6 +4,8 @@
 
 Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardproof compares the planned test IDs with the attempts recorded across all jobs and shows you the missing ID and the overlapping shards.
 
+**[Try the interactive demo](https://bojieitsit.github.io/shardproof/#demo)** to create an overlap, fix the split or see what happens when a report goes missing.
+
 | Test runner | Get started |
 | --- | --- |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b2/shardproof-xcode.pyz) |

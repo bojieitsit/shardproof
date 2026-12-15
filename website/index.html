@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shardproof — Find missing and duplicate tests in Xcode and pytest</title>
+  <meta name="description" content="Check that every planned test ran exactly once across CI jobs. Try an interactive test split, then verify Xcode or pytest reports locally with Shardproof.">
+  <meta name="theme-color" content="#0c141e">
+  <meta property="og:title" content="Shardproof — Every test. Exactly once.">
+  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Try an interactive split in your browser.">
+  <meta property="og:image" content="https://bojieitsit.github.io/shardproof/social-preview.png">
+  <meta property="og:url" content="https://bojieitsit.github.io/shardproof/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bojieitsit.github.io/shardproof/">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="jobs" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 18 2.5 2.5 5-6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></symbol>
+    <symbol id="pointer" viewBox="0 0 24 24"><path d="m5 4 15 7-6 2 4 6-3 2-4-6-4 5Z"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.52-1.34-1.28-1.7-1.28-1.7-1.06-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.38.98.11-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.82 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.79.12 3.08a4.49 4.49 0 0 1 1.19 3.12c0 4.46-2.72 5.44-5.3 5.73.42.36.79 1.06.79 2.15v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+  </svg>
+  <header id="top">
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
+      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b2" aria-label="v0.1.0b2 release notes">v0.1.0b2</a>
+      <div class="navlinks">
+        <a href="#demo">Demo</a>
+        <a href="#examples">Examples</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/bojieitsit/shardproof/blob/main/README.md">Docs <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <a class="github" href="https://github.com/bojieitsit/shardproof"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+    </nav>
+  </header>
+  <main class="wrap" id="main">
+    <section class="intro" aria-labelledby="headline">
+      <div class="pitch">
+        <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
+        <p>Catch missing and duplicate tests across Xcode and pytest jobs, even when every CI check is green.</p>
+        <div class="cta">
+          <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
+        </div>
+      </div>
+      <svg class="illustration" xmlns="http://www.w3.org/2000/svg" width="630" height="470" viewBox="0 0 630 470" role="img" aria-label="Sixteen passing results cover fifteen tests. One tile is stacked twice and one space is empty.">
+        <defs>
+          <linearGradient id="tile-surface" x1="0" x2=".8" y1="0" y2="1">
+            <stop stop-color="#83f4da"/><stop offset="1" stop-color="#3fbcae"/>
+          </linearGradient>
+          <linearGradient id="edge">
+            <stop stop-color="#268e86"/><stop offset=".45" stop-color="#2aa599"/><stop offset=".5" stop-color="#43b9a7"/><stop offset=".56" stop-color="#1b7976"/><stop offset="1" stop-color="#165861"/>
+          </linearGradient>
+          <linearGradient id="amber" x1=".2" x2=".75" y1="0" y2="1">
+            <stop stop-color="#ffdd9e"/><stop offset="1" stop-color="#ffac59"/>
+          </linearGradient>
+          <linearGradient id="honey">
+            <stop stop-color="#d06736"/><stop offset=".45" stop-color="#e98045"/><stop offset=".5" stop-color="#f9984e"/><stop offset=".57" stop-color="#b35c34"/><stop offset="1" stop-color="#853827"/>
+          </linearGradient>
+          <radialGradient id="falloff">
+            <stop offset=".44" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="grid" width="128" height="72" patternUnits="userSpaceOnUse" x="48" y="39">
+            <path d="M0 0 128 72M0 72 128 0" stroke="#54818e" stroke-width=".8" opacity=".5"/>
+            <circle cx="64" cy="36" r="1.7" fill="#6aa8aa"/>
+          </pattern>
+          <mask id="fade"><ellipse cx="314" cy="238" rx="320" ry="226" fill="url(#falloff)"/></mask>
+          <filter id="light" x="-80%" y="-120%" width="260%" height="340%">
+            <feGaussianBlur stdDeviation="16"/>
+          </filter>
+          <filter id="cast" x="-40%" y="-90%" width="180%" height="310%">
+            <feGaussianBlur stdDeviation="7"/>
+          </filter>
+          <path id="face" d="M-51 -6 -11 -28Q0 -34 11 -28L51 -6Q61 0 51 6L11 28Q0 34 -11 28L-51 6Q-61 0 -51 -6Z"/>
+          <path id="depth" d="M-56 0H56V19Q56 22 51 25L11 47Q0 53 -11 47L-51 25Q-56 22 -56 19Z"/>
+          <path id="tick" d="m-14 -1 11 8 19 -15" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.6"/>
+          <g id="block">
+            <use href="#face" y="25" fill="#010a14" opacity=".88" filter="url(#cast)"/>
+            <use href="#depth" fill="url(#edge)" stroke="#59b5a4" stroke-opacity=".28"/>
+            <use href="#face" fill="url(#tile-surface)" stroke="#adfce4" stroke-width="1.4"/>
+            <use href="#tick" stroke="#baf8df" y="1.5" opacity=".7"/>
+            <use href="#tick" stroke="#126660"/>
+          </g>
+          <g id="double">
+            <use href="#depth" fill="url(#honey)"/>
+            <use href="#face" fill="url(#amber)" stroke="#ffe3a2" stroke-width="1.5"/>
+            <use href="#tick" stroke="#95451a"/>
+          </g>
+
+          <g id="pair">
+            <use href="#face" fill="#f69743" filter="url(#light)" opacity=".55"/>
+            <use href="#double"/>
+            <path d="M-55 -37V0M55 -37V0M0 31V-7" stroke="#ffce86" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <use href="#face" y="-3" fill="#8c411b" opacity=".64" filter="url(#cast)"/>
+            <use href="#double" y="-46"/>
+          </g>
+          <g id="gap" stroke="#ff8864">
+            <use href="#face" fill="#ff7049" opacity=".32" filter="url(#light)"/>
+            <use href="#depth" fill="#441f21" fill-opacity=".45" stroke-dasharray="5 6" stroke-opacity=".48"/>
+            <use href="#face" fill="#30242a" stroke-dasharray="6 5" stroke-width="2.2"/>
+            <path d="M-10 -6 10 6M-10 6 10 -6" stroke-width="3.6" stroke-linecap="round"/>
+          </g>
+          <g id="unknown">
+            <use href="#depth" fill="#172736"/>
+            <use href="#face" fill="#263949" stroke="#60788c" stroke-dasharray="6 4"/>
+            <text x="0" y="6" text-anchor="middle" fill="#a2b8c8">?</text>
+          </g>
+        </defs>
+        <rect width="630" height="470" fill="url(#grid)" mask="url(#fade)"/>
+        <path d="M-3 282 314 104 631 282M4 227 304 396 622 217" stroke="#507e8e" stroke-width="1.2" stroke-dasharray="4 7" mask="url(#fade)"/>
+        <path d="M53 236 304 95 555 236 304 377Z" fill="#159e98" filter="url(#light)" opacity=".23"/>
+        <path d="M52 241 304 99 556 241 304 383Z" fill="#051019" fill-opacity=".72"/>
+        <use data-test="01" href="#block" x="304" y="111"/>
+        <use data-test="05" href="#block" x="240" y="147"/>
+        <use data-test="02" href="#block" x="368" y="147"/>
+        <use data-test="09" href="#block" x="176" y="183"/>
+        <use data-test="06" href="#block" x="304" y="183"/>
+        <use data-test="03" href="#block" x="432" y="183"/>
+        <use data-test="13" href="#block" x="112" y="219"/>
+        <use data-test="10" href="#block" x="240" y="219"/>
+        <use data-test="07" href="#block" x="368" y="219"/>
+        <use data-test="04" href="#pair" x="496" y="219"/>
+        <use data-test="14" href="#block" x="176" y="255"/>
+        <use data-test="11" href="#block" x="304" y="255"/>
+        <use data-test="08" href="#block" x="432" y="255"/>
+        <use data-test="15" href="#block" x="240" y="291"/>
+        <use data-test="12" href="#block" x="368" y="291"/>
+        <use data-test="16" href="#gap" x="304" y="327"/>
+        <g id="upper-label" transform="translate(496 133)">
+          <path d="M0 0V-36L35 -71H57" stroke="#ffb965" stroke-width="1.5"/>
+          <circle r="4" fill="#ffbc72"/>
+          <text x="57" y="-86" text-anchor="end" fill="#ffc47d">Duplicate</text>
+        </g>
+        <g id="lower-label" fill="currentColor">
+          <path d="M337 346 399 386H426" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="337" cy="346" r="4"/>
+          <text x="438" y="392">Missing</text>
+        </g>
+      </svg>
+    </section>
+    <section class="playground" id="demo" aria-labelledby="play-title">
+      <div class="demo-header">
+        <h2 id="play-title"><svg aria-hidden="true"><use href="#jobs"/></svg>Test playground</h2>
+        <div class="modes" role="group" aria-label="Test scenario" hidden>
+          <button type="button" data-mode="clean">Clean split</button>
+          <button type="button" data-mode="overlap">Overlap</button>
+          <button type="button" data-mode="missing">Missing report</button>
+        </div>
+      </div>
+      <div id="fallback">
+        <p>Two jobs can both pass and still miss a test. Repeat test 04 in place of test 16 and the total stays at 16, with only 15 distinct tests.</p>
+        <noscript>Enable JavaScript to change the split or <a href="#install">try the CLI</a>.</noscript>
+      </div>
+      <div class="simulation" hidden>
+        <div class="shards">
+          <div class="job">
+            <div class="job-label"><svg aria-hidden="true"><use href="#check"/></svg>Job 1</div>
+            <div id="first" class="tiles" role="group" aria-label="Job 1. Select a test to repeat in job 2" aria-describedby="hint"></div>
+          </div>
+          <div class="job">
+            <div class="job-label" id="job2"><svg aria-hidden="true"><use href="#check"/></svg>Job 2</div>
+            <div id="second" class="tiles" role="group" aria-label="Job 2 results"></div>
+          </div>
+          <p class="hint" id="hint"></p>
+        </div>
+        <div class="result">
+          <div role="status" aria-atomic="true" id="verdict">
+            <div class="statusline"><span>Shardproof</span><strong id="status"></strong></div>
+            <p class="counts" id="counts"></p>
+            <p class="report" id="report"></p>
+          </div>
+          <button class="change" type="button" id="change"></button>
+        </div>
+      </div>
+    </section>
+    <section id="examples" class="section" aria-labelledby="examples-title">
+      <h2 id="examples-title">What the counts miss</h2>
+      <p>We introduced an overlap in local runs of three open-source projects. Each run kept its original total.</p>
+      <div class="examples">
+        <a href="https://github.com/bojieitsit/shardproof#swift-atomics-on-an-iphone-simulator">
+          <div><h3>Swift Atomics</h3><span>XCTest</span></div>
+          <p>Switching one selector from Int32 to Int16 left <b>1,971 unique tests</b> in 1,972 passes.</p>
+          <svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+        <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#local-experiment-with-snapkit">
+          <div><h3>SnapKit</h3><span>XCTest</span></div>
+          <p>Repeating one layout check in place of another left <b>30 unique tests</b> in 31 passes.</p>
+          <svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+        <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/sympy.md">
+          <div><h3>SymPy</h3><span>pytest</span></div>
+          <p>Reversing file order in one job left <b>154 unique tests</b> in 155 results.</p>
+          <svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="section start" id="install" aria-labelledby="start-title">
+      <div>
+        <h2 id="start-title">Run it locally</h2>
+        <p id="install-detail">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
+        <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+      <div class="terminal">
+        <div class="bar">
+          <div class="options" role="group" aria-label="Choose your test environment" hidden>
+            <button type="button" data-env="xcode" aria-pressed="true">Xcode</button>
+            <button type="button" data-env="pytest" aria-pressed="false">pytest</button>
+            <button type="button" data-env="actions" aria-pressed="false">GitHub Actions</button>
+          </div>
+          <button id="copy-code" aria-label="Copy commands" title="Copy commands" type="button" hidden><svg aria-hidden="true"><use href="#copy"/></svg></button>
+          <span id="copy-result" role="status"></span>
+        </div>
+        <pre tabindex="0" aria-label="Commands"><code id="commands">brew tap bojieitsit/shardproof https://github.com/bojieitsit/shardproof.git
+brew install bojieitsit/shardproof/shardproof-xcode
+shardproof-xcode --demo</code></pre>
+        <noscript><a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="mark.svg" width="25" height="25" alt="">Shardproof</a>
+      <a href="https://github.com/bojieitsit/shardproof/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/bojieitsit/shardproof/issues/new?template=feedback.yml">Give feedback</a>
+      <a href="https://github.com/bojieitsit/shardproof/blob/main/CONTRIBUTING.md">Contribute</a>
+    </div>
+  </footer>
+</body>
+</html>

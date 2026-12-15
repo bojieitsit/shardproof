@@ -1,0 +1,212 @@
+const select = selector => document.querySelector(selector)
+const all = selector => document.querySelectorAll(selector)
+const icon = id => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  const use = document.createElementNS(svg.namespaceURI, "use")
+  use.setAttribute("href", "#" + id)
+  svg.setAttribute("aria-hidden", "true")
+  svg.append(use)
+  return svg
+}
+
+function drawSplit(repeated, missing, lost) {
+  const top = select("#upper-label")
+  const bottom = select("#lower-label")
+  for (const tile of all("[data-test]")) {
+    const id = tile.dataset.test
+    let ref = "#block"
+    if (repeated === id) {
+      ref = "#pair"
+      const x = Number(tile.getAttribute("x"))
+      const y = Number(tile.getAttribute("y")) - 86
+      const rise = Math.min(71, y - 40)
+      const side = rise < 25
+      top.setAttribute("transform", "translate(" + x + " " + y + ")")
+      top.querySelector("path").setAttribute("d", side ? "M0 0H44" : "M0 0 V" + -rise / 2 + " L35 " + -rise + " H57")
+      const label = top.querySelector("text")
+      label.setAttribute("x", side ? 55 : 57)
+      label.setAttribute("y", side ? 6 : -rise - 12)
+      label.setAttribute("text-anchor", side ? "start" : "end")
+    } else if (missing === id) ref = "#gap"
+    else if (lost && Number(id) > 8) ref = "#unknown"
+    tile.setAttribute("href", ref)
+  }
+  top.style.display = repeated ? "" : "none"
+  bottom.style.display = repeated || lost ? "" : "none"
+  bottom.querySelector("text").textContent = lost ? "No report" : "Missing"
+  bottom.style.color = lost ? "var(--soft)" : "var(--coral)"
+  select(".illustration").setAttribute("aria-label", lost
+    ? "Eight results are known. The second report is unavailable."
+    : repeated
+      ? "Test " + repeated + " ran twice. Test " + missing + " is missing."
+      : "All sixteen planned tests ran once.")
+}
+
+function setupPlayground(scenarios) {
+  const first = select("#first")
+  const second = select("#second")
+  const change = select("#change")
+  let duplicate = "04"
+  let mode = "overlap"
+  let savedMode = mode
+  for (let i = 1; i <= 8; i++) {
+    const id = String(i).padStart(2, "0")
+    const tile = document.createElement("button")
+    tile.type = "button"
+    tile.className = "tile"
+    tile.textContent = id
+    tile.setAttribute("aria-label", "Repeat test " + id + " in job 2")
+    tile.addEventListener("click", () => {
+      const undo = mode === "overlap" && duplicate === id
+      duplicate = id
+      show(undo ? "clean" : "overlap")
+    })
+    first.append(tile)
+  }
+
+  function show(next) {
+    if (mode !== "missing") savedMode = mode
+    mode = next
+    const summary = scenarios[mode === "overlap" ? duplicate : mode]
+    const lost = summary.status === "incomplete"
+    const overlap = summary.status === "mismatch"
+    const repeated = Object.keys(summary.duplicates)[0]
+    const missing = summary.missing[0]
+    const status = summary.status
+    drawSplit(repeated, missing, lost)
+    select("#demo").dataset.state = status
+    for (const button of all("[data-mode]")) {
+      button.setAttribute("aria-pressed", String(mode === button.dataset.mode))
+    }
+    for (const button of first.children) {
+      button.setAttribute("aria-pressed", String(button.textContent === repeated))
+      button.disabled = lost
+    }
+    second.replaceChildren()
+    if (lost) {
+      const message = document.createElement("span")
+      message.className = "absent"
+      message.textContent = "Report unavailable"
+      second.append(message)
+    } else {
+      for (let i = 9; i <= 16; i++) {
+        const cell = document.createElement("span")
+        const id = String(i).padStart(2, "0")
+        cell.className = "tile"
+        cell.textContent = id
+        if (id === missing) {
+          cell.textContent = repeated
+          cell.classList.add("repeated")
+        }
+        second.append(cell)
+      }
+    }
+    select("#hint").replaceChildren(icon(lost ? "reset" : "pointer"), lost
+      ? "Restore the report to check all 16 tests."
+      : "Pick a test in Job 1 to replace test 16.")
+    select("#status").textContent = status[0].toUpperCase() + status.slice(1)
+    select("#counts").textContent = summary.outcomes.passed + " passed · " + summary.unique + " unique"
+    const report = select("#report")
+    if (overlap) {
+      const gap = document.createElement("span")
+      const twice = document.createElement("span")
+      gap.textContent = "Test " + missing + " missing"
+      twice.textContent = "Test " + repeated + " duplicated"
+      report.replaceChildren(gap, " ", twice)
+    } else {
+      report.textContent = lost
+        ? "1 of 2 reports. Missing count unknown."
+        : "Every planned test ran exactly once."
+    }
+    change.replaceChildren(icon(overlap || lost ? "reset" : "jobs"),
+      lost ? "Restore report" : overlap ? "Fix the split" : "Break the split")
+  }
+
+  for (const button of all("[data-mode]")) {
+    button.addEventListener("click", () => show(button.dataset.mode))
+  }
+  change.addEventListener("click", () => show(mode === "missing" ? savedMode : mode === "clean" ? "overlap" : "clean"))
+  show(mode)
+  select(".modes").hidden = false
+  select(".simulation").hidden = false
+  select("#fallback").hidden = true
+}
+
+async function loadPlayground() {
+  try {
+    const response = await fetch("scenarios.json")
+    if (!response.ok) throw new Error("Missing demo data")
+    setupPlayground(await response.json())
+  } catch {
+    const retry = document.createElement("button")
+    retry.className = "change"
+    retry.textContent = "Retry demo"
+    retry.addEventListener("click", () => {
+      retry.disabled = true
+      loadPlayground()
+    })
+    select("#fallback").replaceChildren("The test reports couldn’t load. ", retry)
+  }
+}
+
+function setupInstall() {
+  const commands = select("#commands")
+  const copy = select("#copy-code")
+  const feedback = select("#copy-result")
+  const guide = select("#guide")
+  const detail = select("#install-detail")
+  const choices = {
+    xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href],
+    pytest: [
+      'python -m pip install "pytest-shardproof[parallel]==0.1.0b2"\nshardproof demo --all --xdist',
+      "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
+      "pytest guide", "https://github.com/bojieitsit/shardproof#check-a-suite"
+    ],
+    actions: [
+      "- uses: bojieitsit/shardproof@v0.1.0b2\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true",
+      "Add this step after downloading the Xcode plan and both job reports. Keep the original test jobs required.",
+      "GitHub Actions guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md"
+    ]
+  }
+  let timer
+  function clearFeedback() {
+    clearTimeout(timer)
+    feedback.textContent = ""
+    copy.replaceChildren(icon("copy"))
+  }
+  for (const option of all("[data-env]")) {
+    option.addEventListener("click", () => {
+      clearFeedback()
+      const [code, text, label, url] = choices[option.dataset.env]
+      for (const item of all("[data-env]")) item.setAttribute("aria-pressed", String(item === option))
+      commands.textContent = code
+      commands.parentElement.scrollLeft = 0
+      detail.textContent = text
+      guide.replaceChildren(label, icon("external"))
+      guide.href = url
+      select("#start-title").textContent = option.dataset.env === "actions" ? "Check your CI" : "Run it locally"
+    })
+  }
+  copy.addEventListener("click", async () => {
+    clearFeedback()
+    const code = commands.textContent
+    try {
+      await navigator.clipboard.writeText(code)
+      if (code !== commands.textContent) return
+      copy.replaceChildren(icon("check"))
+      feedback.textContent = "Copied"
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(commands)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      feedback.textContent = "Copy the selected text"
+    }
+    timer = setTimeout(clearFeedback, 2600)
+  })
+  select(".options").hidden = false
+  copy.hidden = false
+}
+setupInstall()
+loadPlayground()
