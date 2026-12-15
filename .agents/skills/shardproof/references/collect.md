@@ -19,6 +19,8 @@ xcodebuild test -scheme "$SCHEME" -destination "$DESTINATION" \
   -test-enumeration-format json -test-enumeration-output-path "$PWD/plan.json"
 ```
 
+If the flat plan lists an empty XCTest class, use `-test-enumeration-style hierarchical` with the 0.1.0b2 CLI. Reproduce the same build and shared filters. Keep the original plan for comparison.
+
 Add `-resultBundlePath "$PWD/first.xcresult"` to job 1 and use a distinct path for each other job. Keep bundles separate. To verify elsewhere, export each bundle on its originating Mac.
 
 ```bash
@@ -29,7 +31,7 @@ Use matching device models, architectures, OS versions and test configurations. 
 
 ## pytest
 
-Use the project's Python 3.11+ test environment. Install `pytest-shardproof==0.1.0b1` if needed. The `parallel` extra includes pytest-split and pytest-xdist. The example uses two existing pytest-split groups in the same environment.
+Use the project's Python 3.11+ test environment. Install `pytest-shardproof==0.1.0b2` if needed. The `parallel` extra includes pytest-split and pytest-xdist. The example uses two existing pytest-split groups in the same environment.
 
 ```bash
 python -m pytest_shardproof collect --shards 2 --output plan.json -- tests

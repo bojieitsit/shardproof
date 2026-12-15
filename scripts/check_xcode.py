@@ -86,16 +86,18 @@ def planned_ids(path: Path) -> list[str]:
     return sorted(item["identifier"] for item in plan["values"][0]["enabledTests"])
 
 
-def verify(work: Path, sample: Sample, extension: str, *, overlap: bool) -> None:
+def verify(
+    work: Path, sample: Sample, plan: str, extension: str, *, overlap: bool
+) -> None:
     first = sample.first.name
     second = sample.overlap.name if overlap else sample.second.name
     count = len(planned_ids(sample.source / "exports/plan.json"))
-    summary = f"{second}-{extension}.json"
+    summary = f"{plan}-{second}-{extension}.json"
     command = [
         *PYTHON,
         "dist/shardproof-xcode.pyz",
         "--plan",
-        "plan.json",
+        plan,
         "--shards",
         "2",
         "--results",
@@ -106,7 +108,7 @@ def verify(work: Path, sample: Sample, extension: str, *, overlap: bool) -> None
         summary,
     ]
     case = "Deliberate overlap" if overlap else "Control"
-    print(f"{case}: {first} + {second} ({extension})", flush=True)
+    print(f"{case}: {first} + {second} ({plan}, {extension})", flush=True)
     code = subprocess.run(command, cwd=work, check=False).returncode
     if code != int(overlap):
         raise SystemExit(f"Unexpected checker exit code {code}")
@@ -179,16 +181,17 @@ def run_simulator(work: Path, sample: Sample) -> None:
     print(f"Building the {sample.scheme} tests", flush=True)
     build("build-for-testing")
     print(f"Enumerating the {sample.scheme} tests", flush=True)
-    build(
-        "test-without-building",
-        "-enumerate-tests",
-        "-test-enumeration-style",
-        "flat",
-        "-test-enumeration-format",
-        "json",
-        "-test-enumeration-output-path",
-        "plan.json",
-    )
+    for style, filename in (("flat", "plan.json"), ("hierarchical", "hierarchy.json")):
+        build(
+            "test-without-building",
+            "-enumerate-tests",
+            "-test-enumeration-style",
+            style,
+            "-test-enumeration-format",
+            "json",
+            "-test-enumeration-output-path",
+            filename,
+        )
     actual = planned_ids(work / "plan.json")
     expected = planned_ids(sample.source / "exports/plan.json")
     if actual != expected:
@@ -228,9 +231,10 @@ def check(work: Path, sample: Sample, replay: bool) -> None:
     else:
         run_simulator(work, sample)
     formats = ("json",) if replay else ("xcresult", "json")
-    for extension in formats:
-        verify(work, sample, extension, overlap=False)
-        verify(work, sample, extension, overlap=True)
+    for plan in ("plan.json", "hierarchy.json"):
+        for extension in formats:
+            verify(work, sample, plan, extension, overlap=False)
+            verify(work, sample, plan, extension, overlap=True)
     print("Check passed. Shardproof caught the expected missing and duplicate IDs.")
 
 

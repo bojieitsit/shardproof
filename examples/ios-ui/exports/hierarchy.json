@@ -1,0 +1,37 @@
+{
+  "errors": [],
+  "values": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "kind": "test",
+                  "name": "tapAddsItem()"
+                }
+              ],
+              "kind": "class",
+              "name": "AddItem"
+            },
+            {
+              "children": [
+                {
+                  "kind": "test",
+                  "name": "startsEmpty()"
+                }
+              ],
+              "kind": "class",
+              "name": "EmptyCart"
+            }
+          ],
+          "kind": "target",
+          "name": "CartUITests"
+        }
+      ],
+      "kind": "plan",
+      "name": "Cart"
+    }
+  ]
+}

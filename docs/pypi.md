@@ -9,7 +9,7 @@ For XCTest and Swift Testing, `shardproof xcode --demo` replays a local SnapKit 
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b1
+python -m pip install pytest-shardproof==0.1.0b2
 shardproof demo
 ```
 
@@ -22,7 +22,7 @@ In a [local experiment with two SymPy test files](https://github.com/bojieitsit/
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b1"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b2"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

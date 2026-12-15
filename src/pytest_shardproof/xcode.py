@@ -70,20 +70,61 @@ def _read(path: Path) -> dict:
     return parse_object(result.stdout.decode("utf-8"))
 
 
+def _hierarchical_tests(plan: dict) -> list[str]:
+    tests = []
+    stack = [(plan, (), False)]
+    while stack:
+        node, path, inherited = stack.pop()
+        kind = _text(node, "kind")
+        name = _text(node, "name")
+        disabled = node.get("disabled", False)
+        if disabled is not True and disabled is not False:
+            raise ValueError("Invalid disabled flag in Xcode enumeration")
+        disabled = inherited or disabled
+        children = _objects(node.get("children", []), "children")
+        if node is plan:
+            if kind != "plan" or any(
+                child.get("kind") != "target" for child in children
+            ):
+                raise ValueError("Expected an Xcode plan containing test targets")
+        else:
+            if "/" in name:
+                raise ValueError("Ambiguous name in Xcode enumeration")
+            path = (*path, name)
+            if kind == "test":
+                if children:
+                    raise ValueError("Unexpected children under an Xcode test")
+                if not disabled:
+                    tests.append("/".join(path))
+            elif kind not in ("class", "suite", "target") or (
+                kind == "target" and len(path) != 1
+            ):
+                raise ValueError("Unsupported node in Xcode enumeration")
+        stack.extend((child, path, disabled) for child in reversed(children))
+    return tests
+
+
 def _plan(path: Path) -> tuple[str, list[str]]:
     if not path.is_file():
-        raise ValueError("Expected a flat Xcode test enumeration JSON file")
+        raise ValueError("Expected an Xcode test enumeration JSON file")
     data = _read(path)
     if data.get("errors") != []:
         raise ValueError("Invalid enumeration or Xcode reported errors")
     plan = _one(data, "values")
-    enabled = _objects(plan.get("enabledTests"), "enabledTests")
-    tests = [_text(item, "identifier") for item in enabled]
+    if "kind" in plan or "children" in plan:
+        if any(key in plan for key in ("testPlan", "enabledTests", "disabledTests")):
+            raise ValueError("Mixed flat and hierarchical Xcode enumerations")
+        name = _text(plan, "name")
+        tests = _hierarchical_tests(plan)
+    else:
+        name = _text(plan, "testPlan")
+        enabled = _objects(plan.get("enabledTests"), "enabledTests")
+        tests = [_text(item, "identifier") for item in enabled]
     if not tests or len(set(tests)) != len(tests):
         raise ValueError("Expected a nonempty list of unique Xcode test IDs")
-    if any("/" not in name or not all(name.split("/")) for name in tests):
-        raise ValueError("Collect the plan with -test-enumeration-style flat")
-    return _text(plan, "testPlan"), tests
+    if any("/" not in test or not all(test.split("/")) for test in tests):
+        raise ValueError("Expected complete Xcode test IDs")
+    return name, tests
 
 
 def _profile(data: dict) -> tuple:
@@ -245,7 +286,7 @@ def configure_xcode(xcode: argparse.ArgumentParser) -> None:
     source.add_argument(
         "--plan",
         type=Path,
-        help="Flat JSON from xcodebuild -enumerate-tests.",
+        help="Flat or hierarchical JSON from xcodebuild -enumerate-tests.",
     )
     xcode.add_argument("--shards", type=int, help="Expected number of jobs.")
     xcode.add_argument(

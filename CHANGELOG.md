@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b2
 
+- Read [hierarchical Xcode enumerations](docs/xcode.md#empty-xctest-classes) with `--plan`. In this format an empty XCTest class contributes no tests. Nested suites, top-level Swift tests and disabled branches keep their selection semantics. Flat plans remain supported.
 - Keep all inputs when CI scripts repeat `--results` for Xcode or `--reports` for pytest. Earlier versions checked only the last group, which could hide extra jobs or missing reports even with `--strict`. With 0.1.0b1, pass every path after a single flag.
 - Verify mixed XCTest and Swift Testing jobs on Xcode 27.3. Add a [Swift Testing UI example](examples/ios-ui/README.md) with a real button tap and an offline replay. Both examples work with Shardproof 0.1.0b1.
 

@@ -23,11 +23,11 @@ jobs:
           python3 -IS scripts/check_xcode.py --ui --replay
       - name: Stage exported Xcode reports
         run: cp -R examples/ios/exports "Test Results"
-      - name: Verify the complete split
+      - name: Verify the complete split with a hierarchical plan
         id: clean
         uses: ./
         with:
-          plan: Test Results/plan.json
+          plan: Test Results/hierarchy.json
           shards: 2
           results: |
             Test Results/cart.json

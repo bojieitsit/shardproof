@@ -37,7 +37,9 @@ With the plan and the two result files in your workspace, add this step to the v
     strict: true
 ```
 
-The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) packages the verifier from Shardproof 0.1.0b1. Existing workflows using `bojieitsit/shardproof@v0.1.0b1` still work. To switch, change only the `uses` line. The full example below pins the same action by commit.
+The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `v0.1.0-beta.1` packages the verifier from Shardproof 0.1.0b1 and expects a flat enumeration. The full example below pins that version by commit.
+
+For [empty XCTest base classes](xcode.md#empty-xctest-classes), use `uses: bojieitsit/shardproof@v0.1.0b2` from the main repository and enumerate with `-test-enumeration-style hierarchical`. Keep the same action inputs.
 
 Supply one literal path per line, in shard order. Paths may contain spaces. Shardproof numbers the jobs from 1. Set `shards` from the planned matrix size so a lost artifact cannot silently reduce the required count. On macOS with Xcode, you can pass separate `.xcresult` bundle paths directly. For a Linux verification job, export each bundle on its originating Mac.
 

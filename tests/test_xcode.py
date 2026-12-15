@@ -12,6 +12,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 EXPORTS = EXAMPLES / "ios" / "exports"
 UI_EXPORTS = EXAMPLES / "ios-ui" / "exports"
 PLAN = EXPORTS / "plan.json"
+TREE = EXPORTS / "hierarchy.json"
 CART = EXPORTS / "cart.json"
 SHIPPING = EXPORTS / "shipping.json"
 DRIFT = EXPORTS / "drift.json"
@@ -64,6 +65,113 @@ def test_xctest_and_parameterized_swift_testing_count_once(tmp_path: Path) -> No
     assert summary["status"] == "passed"
     assert summary["expected"] == summary["recorded"] == summary["unique"] == 4
     assert summary["outcomes"] == {"passed": 4}
+
+
+def tree_plan(directory: Path, target: dict) -> Path:
+    tree = read(TREE)
+    tree["values"][0]["children"] = [target]
+    path = directory / "tree.json"
+    path.write_text(json.dumps(tree), encoding="utf-8")
+    return path
+
+
+def test_empty_xctest_class_is_not_a_test(tmp_path: Path) -> None:
+    target = read(TREE)["values"][0]["children"][0]
+    target["children"].append({"kind": "class", "name": "BaseCase"})
+    plan = tree_plan(tmp_path, target)
+    run(tmp_path, CART, SHIPPING, plan=plan)
+    summary = read(tmp_path / "summary.json")
+    assert summary["expected"] == summary["unique"] == 4
+    assert summary["status"] == "passed"
+    run(tmp_path, CART, DRIFT, plan=plan, code=1)
+    overlap = read(tmp_path / "summary.json")
+    assert overlap["missing"] == ["CheckoutTests/ShippingTests/threshold()"]
+    assert overlap["duplicates"] == {"CheckoutTests/CartTests/testTwoItems()": [1, 2]}
+
+
+def test_flat_plan_keeps_ambiguous_ids_and_suggests_hierarchy(tmp_path: Path) -> None:
+    flat = read(PLAN)
+    extra = ["CheckoutTests/BaseCase", "CheckoutTests/standaloneTest()"]
+    flat["values"][0]["enabledTests"].extend({"identifier": name} for name in extra)
+    plan = tmp_path / "flat.json"
+    plan.write_text(json.dumps(flat), encoding="utf-8")
+    output = run(tmp_path, CART, SHIPPING, plan=plan, code=1, summary_only=True)
+    assert read(tmp_path / "summary.json")["missing"] == extra
+    assert "-test-enumeration-style hierarchical" in output
+    assert "CheckoutTests" not in output
+
+
+def test_hierarchy_keeps_top_level_and_nested_tests(tmp_path: Path) -> None:
+    target = read(TREE)["values"][0]["children"][0]
+    target["children"].extend(
+        [
+            {"kind": "test", "name": "standaloneTest()"},
+            {"kind": "test", "name": "plainSelector"},
+            {
+                "kind": "class",
+                "name": "Payments",
+                "children": [
+                    {
+                        "kind": "suite",
+                        "name": "Cards",
+                        "children": [{"kind": "test", "name": "accepts(name:)"}],
+                    }
+                ],
+            },
+        ]
+    )
+    run(tmp_path, CART, SHIPPING, plan=tree_plan(tmp_path, target), code=1)
+    assert read(tmp_path / "summary.json")["missing"] == [
+        "CheckoutTests/Payments/Cards/accepts(name:)",
+        "CheckoutTests/plainSelector",
+        "CheckoutTests/standaloneTest()",
+    ]
+
+
+def test_hierarchy_respects_disabled_suites_and_methods(tmp_path: Path) -> None:
+    target = read(TREE)["values"][0]["children"][0]
+    cart, shipping = target["children"]
+    cart["disabled"] = True
+    shipping["children"][0]["disabled"] = True
+    plan = tree_plan(tmp_path, target)
+    summary = verify_xcode(plan, 1, [SHIPPING])
+    assert summary.expected == 1
+    assert summary.unexpected == ["CheckoutTests/ShippingTests/paidShipping(cents:)"]
+    assert summary.missing == []
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"kind": "unknown", "name": "Unknown"},
+        {"kind": "test", "name": "hidden()", "disabled": "false"},
+        {"kind": "test", "name": "hidden()", "children": [{}]},
+        {"kind": "class", "name": "Malformed", "children": None},
+        {"kind": "test", "name": "Duplicate/selector"},
+    ],
+)
+def test_bad_hierarchy_cannot_hide_a_test(tmp_path: Path, invalid: dict) -> None:
+    target = read(TREE)["values"][0]["children"][0]
+    target["children"].append(invalid)
+    run(tmp_path, CART, SHIPPING, plan=tree_plan(tmp_path, target), code=2)
+    assert not (tmp_path / "summary.json").exists()
+
+
+def test_hierarchy_requires_an_enabled_test(tmp_path: Path) -> None:
+    target = read(TREE)["values"][0]["children"][0]
+    target["disabled"] = True
+    plan = tree_plan(tmp_path, target)
+    run(tmp_path, CART, SHIPPING, plan=plan, code=2)
+    assert not (tmp_path / "summary.json").exists()
+
+
+def test_reject_mixed_plan_formats(tmp_path: Path) -> None:
+    tree = read(TREE)
+    tree["values"][0].update(read(PLAN)["values"][0])
+    plan = tmp_path / "mixed.json"
+    plan.write_text(json.dumps(tree), encoding="utf-8")
+    run(tmp_path, CART, SHIPPING, plan=plan, code=2)
+    assert not (tmp_path / "summary.json").exists()
 
 
 def test_repeated_results_cannot_hide_extra_jobs(tmp_path: Path) -> None:

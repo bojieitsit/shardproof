@@ -1,0 +1,45 @@
+{
+  "errors": [],
+  "values": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "kind": "test",
+                  "name": "testEmptyCart()"
+                },
+                {
+                  "kind": "test",
+                  "name": "testTwoItems()"
+                }
+              ],
+              "kind": "class",
+              "name": "CartTests"
+            },
+            {
+              "children": [
+                {
+                  "kind": "test",
+                  "name": "paidShipping(cents:)"
+                },
+                {
+                  "kind": "test",
+                  "name": "threshold()"
+                }
+              ],
+              "kind": "class",
+              "name": "ShippingTests"
+            }
+          ],
+          "kind": "target",
+          "name": "CheckoutTests"
+        }
+      ],
+      "kind": "plan",
+      "name": "Checkout"
+    }
+  ]
+}

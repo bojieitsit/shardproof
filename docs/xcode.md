@@ -14,8 +14,8 @@ The demo replays sanitized local SnapKit results offline and exits successfully 
 
 ## Other installation options
 
-- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b1/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
-- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b1/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b2/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b2/), run `shardproof xcode --demo`. Both commands accept the same inputs.
 
 ## Try it in a checkout
 
@@ -75,6 +75,22 @@ xcrun xcresulttool get test-results tests --path first.xcresult > first.json
 
 Invalid arguments or an unusable plan exit with code 2. Use `--summary-only` for counts in public logs. The Markdown summary omits test IDs. Treat raw exports, bundles and detailed JSON as private artifacts.
 
+### Empty XCTest classes
+
+If a missing ID names a base class with no test methods, collect a **hierarchical** plan. Xcode's flat list can include empty classes and gives no type information. Starting with 0.1.0b2, the CLI and the action in this repository accept either format through the same plan input.
+
+```bash
+xcodebuild test -scheme App -destination "id=$SIMULATOR_UDID" \
+  -enumerate-tests -test-enumeration-style hierarchical \
+  -test-enumeration-format json -test-enumeration-output-path "$PWD/hierarchy.json"
+shardproof-xcode --plan hierarchy.json --shards 2 \
+  --results first.xcresult second.xcresult --strict
+```
+
+Keep the same build, scheme and shared filters. Shardproof counts enabled `test` nodes, including top-level Swift tests and functions in nested suites. It skips disabled branches. Flat plans still check every enabled ID. Removing short IDs by hand can hide real tests.
+
+In a local run of [Swift Collections 1.3.0](https://github.com/apple/swift-collections/tree/7b847a3b7008b2dc2f47ca3110d8c782fb2e5c7e/Tests/DequeTests) on Xcode 27.3, the flat list contained 55 entries for `DequeTests`. The hierarchy identified `CollectionTestCase` as an empty class. All 54 test methods matched the unfiltered target run.
+
 ## What Shardproof checks
 
 We checked original `.xcresult` bundles and exported JSON on iPhone simulators. Each example includes a clean split and a deliberate overlap.
@@ -84,7 +100,7 @@ We checked original `.xcresult` bundles and exported JSON on iPhone simulators. 
 | [XCTest and Swift Testing unit tests](../examples/ios/README.md) | [16.4 on Intel](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509331447), [26.6 on Apple silicon](https://github.com/bojieitsit/shardproof/actions/runs/49535131566/job/152509330594), 27.2 and 27.3 locally |
 | [Swift Testing UI tests with XCUIAutomation](../examples/ios-ui/README.md) | 27.3 locally on iOS 27.3 |
 
-- Use a single flat plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
+- Use one plan and one nonempty result per job. Use a single test configuration and matching simulator model, architecture and OS across jobs. Simulator names and UDIDs may differ.
 - The identity is the bundle name plus the case's `nodeIdentifier`. Swift display names can differ from function names. A [parameterized test](https://developer.apple.com/documentation/testing/parameterizedtesting) counts once per function, including its argument labels. Missing individual argument values are outside this check.
 - Passed, failed, skipped and expected failures all count as attempts. Always require the original test jobs. A successful distribution check can contain a test failure.
 - Run separate checks for each matrix configuration. Explicit repetitions, retry nodes and multi-destination reports produce `INCOMPLETE`. Do not merge bundles before verification.

@@ -2,7 +2,7 @@ name: Shardproof for Xcode
 description: Check XCTest and Swift Testing jobs for missing and duplicate test functions.
 inputs:
   plan:
-    description: Flat JSON enumeration from xcodebuild for the complete test plan.
+    description: Flat or hierarchical JSON enumeration from xcodebuild for the complete test plan.
     required: true
   shards:
     description: Expected number of independent test jobs.

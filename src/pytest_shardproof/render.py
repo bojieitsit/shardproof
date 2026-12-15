@@ -30,6 +30,13 @@ def terminal(s: Summary, *, show_ids: bool = True, runner: str = "Pytest") -> st
         lines.extend(["", _outcomes(s, runner)])
     for reason in s.errors:
         lines.append(f"  ERROR  {reason}")
+    if runner == "Xcode" and any(
+        name.count("/") == 1 and not name.endswith(")") for name in s.missing
+    ):
+        lines.append(
+            "\nIf a flat plan lists an empty XCTest class, "
+            "enumerate again with -test-enumeration-style hierarchical."
+        )
     if not show_ids:
         return "\n".join(lines)
     for title, items in [
