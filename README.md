@@ -79,9 +79,11 @@ Use the same revision, pytest root and environment for the collection and both j
 
 ### LiteLLM example
 
-We ran Shardproof locally on 53 public JUnit reports from [one successful LiteLLM run](https://github.com/BerriAI/litellm/actions/runs/49578958921). The Python 3.12 jobs recorded 176,699 test cases and 174,415 distinct IDs. **2,284 IDs appeared in two jobs each.**
+We ran Shardproof locally on 53 public JUnit reports from [a successful LiteLLM run](https://github.com/BerriAI/litellm/actions/runs/49578958921). The Python 3.12 jobs recorded 176,699 test cases and 174,415 distinct IDs. We [reported 2,284 IDs that each appeared in two jobs](https://github.com/BerriAI/litellm/issues/58805).
 
-One file accounted for 1,620 of them. The workflow listed `test_mcp_server_manager.py` in both [mcp-elicitation](https://github.com/BerriAI/litellm/blob/fddc281d141f37b1eff1466741e609cbb378273f/.github/workflows/test-unit.yml#L707-L716) and [mcp-oauth](https://github.com/BerriAI/litellm/blob/fddc281d141f37b1eff1466741e609cbb378273f/.github/workflows/test-unit.yml#L974-L984). The same IDs overlapped in the eight affected jobs from [a second run](https://github.com/BerriAI/litellm/actions/runs/49503790950). [See the breakdown by job](https://github.com/BerriAI/litellm/issues/58805).
+One file accounted for 1,620 of them. The workflow listed `test_mcp_server_manager.py` in both [mcp-elicitation](https://github.com/BerriAI/litellm/blob/fddc281d141f37b1eff1466741e609cbb378273f/.github/workflows/test-unit.yml#L707-L716) and [mcp-oauth](https://github.com/BerriAI/litellm/blob/fddc281d141f37b1eff1466741e609cbb378273f/.github/workflows/test-unit.yml#L974-L984). We found the same overlap in the eight affected jobs from [a second run](https://github.com/BerriAI/litellm/actions/runs/49503790950).
+
+LiteLLM [merged a fix](https://github.com/BerriAI/litellm/pull/58820) that assigned each of the ten affected files to one shard and added a CI check for overlapping file selections. The team compared all 53 Python 3.12 shards in two runs. **The number of test IDs recorded in multiple shards fell from 2,284 in the [baseline run](https://github.com/BerriAI/litellm/actions/runs/49601863906) to zero in the [PR run](https://github.com/BerriAI/litellm/actions/runs/49608301022).**
 
 ## Try the demo
 
