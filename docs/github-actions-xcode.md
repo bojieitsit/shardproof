@@ -27,7 +27,7 @@ jobs:
           ref: ${{ github.sha }}
           path: proposed
           persist-credentials: false
-      - uses: bojieitsit/shardproof@v0.1.0b6
+      - uses: bojieitsit/shardproof@56a9721f72c52ac50ee3338827d925fb481ddc89
         id: selection
         with:
           base-plan: base/Plans/Shop.xctestplan
@@ -46,14 +46,16 @@ You can [view the demo runs](https://github.com/bojieitsit/shardproof/actions/wo
 
 1. Copy the workflow into `.github/workflows/try-xcode.yml` on the default branch of a repository where you can run Actions.
 2. Open **Actions → Try Shardproof for Xcode → Run workflow**.
-3. Compare the two reports on the run summary page.
+3. Compare the two UI test reports and the two plan comparisons on the run summary page.
 
 | What the two jobs tested | Passing results | Unique functions | Verdict |
 | --- | ---: | ---: | --- |
 | Empty cart and button tap | 2 | 2 | `PASSED` |
 | Empty cart twice | 2 | 1 | `MISMATCH` |
 
-The demo expects a warning on the second split. Open that step to see the missing `tapAddsItem()` and the duplicate `startsEmpty()`. The workflow succeeds only if both verdicts match the example.
+The workflow also compares [two sample test plans](../examples/plans). Removing a method warns and restoring it passes.
+
+The UI example expects a warning on the second split. Open that step to see the missing `tapAddsItem()` and the duplicate `startsEmpty()`. The workflow succeeds only if both verdicts match the example.
 
 For your suite, use the verification step below with your own reports. Leave out `strict: true` to start with a warning on mismatches. Missing or invalid reports still fail the check. Keep test IDs hidden unless the logs are safe to share.
 
@@ -73,7 +75,7 @@ With the plan and the two result files in your workspace, add this step to the v
     strict: true
 ```
 
-The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `bojieitsit/shardproof-action@v0.1.0-beta.2` packages the same verifier as [Shardproof 0.1.0b6](https://github.com/bojieitsit/shardproof/tree/v0.1.0b6).
+The [standalone action at `bojieitsit/shardproof-action@v0.1.0-beta.2`](https://github.com/bojieitsit/shardproof-action/tree/v0.1.0-beta.2) packages the same verifier as [Shardproof 0.1.0b6](https://github.com/bojieitsit/shardproof/tree/v0.1.0b6).
 
 Both actions accept flat and hierarchical enumerations and recognize [Swift arguments that share a display label](xcode.md#swift-arguments-with-the-same-display-label). For [empty XCTest base classes](xcode.md#empty-xctest-classes), enumerate with `-test-enumeration-style hierarchical`.
 
@@ -129,7 +131,7 @@ verify:
       with:
         pattern: xcode-shard-${{ github.run_attempt }}-*
         path: results
-    - uses: bojieitsit/shardproof@v0.1.0b6
+    - uses: bojieitsit/shardproof@56a9721f72c52ac50ee3338827d925fb481ddc89
       id: distribution
       with:
         plan: expected/plan.json

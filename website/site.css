@@ -112,7 +112,7 @@ h1 span { color: var(--mint) }
   line-height: 1.6;
   text-wrap: pretty;
 }
-#try-junit { color: var(--mint); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
+.pitch p a, .cli-note a { color: var(--mint); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
 .cta { gap: 14px; margin-top: 33px }
 .button {
   gap: 12px;
@@ -266,15 +266,15 @@ h1 span { color: var(--mint) }
 #download:hover { color: var(--mint) }
 .terminal { border-radius: 16px; background: #091019; border: 1px solid var(--line) }
 .bar { border-bottom: 1px solid var(--line); padding: 12px 17px; position: relative }
-.options { gap: 4px }
-.options button { padding: 6px 12px }
+.options { gap: 4px; flex-wrap: wrap }
+.options button { padding: 6px clamp(6px, .75vw, 12px) }
 .options [aria-pressed=true] { color: var(--mint); background: #153031 }
 #copy-code { display: grid; place-items: center; flex: none; color: var(--soft); width: 36px; height: 36px; border-radius: 8px }
 #copy-result { position: absolute; right: 12px; top: -30px; color: var(--mint); font-size: .85rem }
 pre { margin: 0; padding: 24px 26px; overflow-x: auto; min-height: 136px }
 code { font: 500 .87rem/1.9 var(--mono); color: #dfedf4 }
-#junit-cli { padding: 18px 26px; border-top: 1px solid var(--line); font-size: .87rem; color: var(--muted) }
-#junit-cli code { display: block; margin-top: 5px; overflow-wrap: anywhere }
+.cli-note { padding: 18px 26px; border-top: 1px solid var(--line); font-size: .87rem; color: var(--muted) }
+.cli-note code { display: block; margin-top: 5px; overflow-wrap: anywhere }
 footer { border-top: 1px solid var(--line) }
 footer .wrap { padding-block: 35px; gap: 34px; font-size: .9rem }
 footer .brand { margin-right: auto; font-size: 1.18rem }
@@ -288,6 +288,7 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
 }
 @media (max-width: 1100px) {
   .wrap { width: 91% }
+  .options { gap: 0 }
   .intro { padding-block: 24px 30px }
   .pitch p { max-width: 94% }
   .shards { padding: 27px 22px }
@@ -357,20 +358,21 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .guide { margin-top: 13px }
   .start { gap: 23px; padding-bottom: 60px }
   .bar { padding: 9px 10px }
-  .options { gap: 0 }
   .options button { font-size: .8rem; padding: 8px 9px }
-  #junit-cli { padding: 16px }
+  .cli-note { padding: 16px }
   pre { padding: 16px; min-height: 114px; scrollbar-color: #506374 transparent; scrollbar-width: thin }
   code { font-size: .8rem }
   footer .wrap { flex-wrap: wrap; gap: 10px 22px; font-size: .8rem; padding-block: 25px }
   footer .brand { width: 100%; margin-bottom: 9px }
 }
-@media (max-width: 470px) {
-  .options { display: grid; grid-template-columns: 1fr 1.3fr; flex: 1; margin-right: 10px }
-  .options button { min-height: 40px; padding: 6px 3px }
+@media (max-width: 525px) {
+  .options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 1; margin-right: 10px }
+  .options button { grid-column: span 2; min-height: 40px; padding: 6px 3px }
+  .options button:nth-child(n+4) { grid-column: span 3 }
 }
 @media (max-width: 370px) {
   .version { display: none }
+  pre { padding-inline: 10px }
   .button { padding: 0 13px }
   .options button, .modes button { font-size: .73rem }
   .options button { padding-inline: 5px }

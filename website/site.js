@@ -159,6 +159,11 @@ function setupInstall() {
   const release = select(".version").textContent
   const choices = {
     xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href, "shardproof-xcode.pyz"],
+    plans: [
+      "shardproof-xcode --compare-plans \\\n  base.xctestplan \\\n  current.xctestplan --strict",
+      "Use the Homebrew CLI to compare methods listed in selectedTests. Both plans need matching settings and no skippedTests.",
+      "Test plan guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans", "shardproof-xcode.pyz"
+    ],
     pytest: [
       `python -m pip install "pytest-shardproof[parallel]==${release.slice(1)}"\nshardproof demo --all --xdist`,
       "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
@@ -196,10 +201,11 @@ function setupInstall() {
         download.href = `https://github.com/bojieitsit/shardproof/releases/download/${release}/${archive}`
         download.textContent = "Download " + archive
       }
-      select("#junit-cli").hidden = option.dataset.env !== "junit"
+      for (const note of all(".cli-note")) note.hidden = note.id !== option.dataset.env + "-cli"
       select("#start-title").textContent = option.dataset.env === "actions" ? "Check your CI" : "Run it locally"
     })
   }
+  select("#try-plans").addEventListener("click", () => select('[data-env="plans"]').click())
   select("#try-junit").addEventListener("click", () => select('[data-env="junit"]').click())
   copy.addEventListener("click", async () => {
     clearFeedback()

@@ -15,13 +15,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: bojieitsit/shardproof
-          ref: 54911b9c9d6bf3df23b346c4d366b2f0e4236f22
-          sparse-checkout: /examples/ios-ui/exports/
+          ref: 56a9721f72c52ac50ee3338827d925fb481ddc89
+          sparse-checkout: |
+            /examples/ios-ui/exports/
+            /examples/plans/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Check the empty cart and the button tap
         id: control
-        uses: bojieitsit/shardproof-action@d1616336bf5043cbd9a2bc4f86e6506ae73484e0
+        uses: bojieitsit/shardproof-action@0ac17b097abeaf6fea22d51a69ca1bdd52d19262
         with:
           plan: examples/ios-ui/exports/plan.json
           shards: 2
@@ -30,7 +32,7 @@ jobs:
             examples/ios-ui/exports/add.json
       - name: Check two jobs that both tested the empty cart
         id: overlap
-        uses: bojieitsit/shardproof-action@d1616336bf5043cbd9a2bc4f86e6506ae73484e0
+        uses: bojieitsit/shardproof-action@0ac17b097abeaf6fea22d51a69ca1bdd52d19262
         with:
           plan: examples/ios-ui/exports/plan.json
           shards: 2
@@ -46,3 +48,25 @@ jobs:
           test "$CONTROL" = passed/0
           test "$OVERLAP" = mismatch/0
           echo 'Both splits recorded two passes. In the second split, both jobs ran `startsEmpty()` and neither ran `tapAddsItem()`. The warning is intentional.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Review a test plan that dropped a method
+        id: removed
+        uses: bojieitsit/shardproof-action@0ac17b097abeaf6fea22d51a69ca1bdd52d19262
+        with:
+          base-plan: examples/plans/base.xctestplan
+          current-plan: examples/plans/current.xctestplan
+          summary-only: false
+      - name: Verify the restored plan
+        id: restored
+        uses: bojieitsit/shardproof-action@0ac17b097abeaf6fea22d51a69ca1bdd52d19262
+        with:
+          base-plan: examples/plans/current.xctestplan
+          current-plan: examples/plans/base.xctestplan
+          strict: true
+      - name: Confirm the plan verdicts
+        env:
+          BEFORE: ${{ steps.removed.outputs.status }}/${{ steps.removed.outputs.exit-code }}
+          AFTER: ${{ steps.restored.outputs.status }}/${{ steps.restored.outputs.exit-code }}
+        run: |
+          test "$BEFORE" = mismatch/0
+          test "$AFTER" = passed/0
