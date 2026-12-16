@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "id": "F7895A53-68B1-4C5C-9C57-B6651BCADF7D",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Shop.xcodeproj",
+        "identifier": "1E19B4C738EB72C545A3344C",
+        "name": "ShopTests"
+      },
+      "selectedTests": [
+        "CartTests/testEmpty()",
+        "CartTests/testCheckout()"
+      ]
+    }
+  ],
+  "version": 1
+}

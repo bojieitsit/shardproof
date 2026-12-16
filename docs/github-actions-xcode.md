@@ -1,6 +1,42 @@
 # Verify Xcode jobs in GitHub Actions
 
-Run Shardproof once after all test jobs finish. The action compares the enabled functions in an Xcode enumeration with the recorded XCTest and Swift Testing functions in each job. It uses Python 3.9+ from the runner with no pip installation or app dependency.
+Use Shardproof to [review changes to a test plan](#compare-test-plans) before testing or to [check recorded results](#add-a-verification-step) after all jobs finish. To do both, use separate steps. The action needs Bash and Python 3.9+ on the runner. No pip installation or app dependency is required.
+
+## Compare test plans
+
+When a method disappears from an Xcode test plan, the next enumeration can omit it too. Compare the proposed `.xctestplan` against a trusted baseline to catch the change in the pull request. This check runs on Linux without building your app.
+
+Save this as `.github/workflows/test-plan.yml` and replace `Plans/Shop.xctestplan` in both paths. This workflow checks out the base commit and the proposed merge in separate directories. It runs the released action and reads the two files as data.
+
+```yaml
+name: Review Xcode test selections
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: proposed
+          persist-credentials: false
+      - uses: bojieitsit/shardproof@v0.1.0b6
+        id: selection
+        with:
+          base-plan: base/Plans/Shop.xctestplan
+          current-plan: proposed/Plans/Shop.xctestplan
+```
+
+Use two version 1 plans with explicit `selectedTests` lists and matching targets and settings. A removed method selector triggers a warning, even if a different selector took its place. Adding methods alone passes. Set `strict: true` to fail on removals. Inspect `steps.selection.outputs.status` or the counts in the job summary. Check whether a removed method was renamed or intentionally excluded.
+
+Plans using `skippedTests` and changes to whole-suite selections are outside this comparison. An incomplete comparison fails with exit code 2. To check which functions the jobs recorded, use the result check below.
 
 ## Try it without an app
 
@@ -26,7 +62,7 @@ For your suite, use the verification step below with your own reports. Leave out
 With the plan and the two result files in your workspace, add this step to the verification job.
 
 ```yaml
-- uses: bojieitsit/shardproof@v0.1.0b5
+- uses: bojieitsit/shardproof@v0.1.0b6
   id: distribution
   with:
     plan: plan.json
@@ -37,9 +73,9 @@ With the plan and the two result files in your workspace, add this step to the v
     strict: true
 ```
 
-The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `v0.1.0-beta.1` packages the verifier from Shardproof 0.1.0b1 and expects a flat enumeration. The full example below pins the main repository action at the [0.1.0b5 commit](https://github.com/bojieitsit/shardproof/commit/f79212dedf59cb3c1fef891b712c72dad8f37c97).
+The [GitHub Marketplace action](https://github.com/marketplace/actions/shardproof-for-xcode) at `bojieitsit/shardproof-action@v0.1.0-beta.2` packages the same verifier as [Shardproof 0.1.0b6](https://github.com/bojieitsit/shardproof/tree/v0.1.0b6).
 
-The main repository action at `v0.1.0b5` accepts both flat and hierarchical enumerations and recognizes [Swift arguments that share a display label](xcode.md#swift-arguments-with-the-same-display-label). For [empty XCTest base classes](xcode.md#empty-xctest-classes), enumerate with `-test-enumeration-style hierarchical`.
+Both actions accept flat and hierarchical enumerations and recognize [Swift arguments that share a display label](xcode.md#swift-arguments-with-the-same-display-label). For [empty XCTest base classes](xcode.md#empty-xctest-classes), enumerate with `-test-enumeration-style hierarchical`.
 
 Supply one literal path per line, in shard order. Paths may contain spaces. Shardproof numbers the jobs from 1. Set `shards` from the planned matrix size so a lost artifact cannot silently reduce the required count. On macOS with Xcode, you can pass separate `.xcresult` bundle paths directly. For a Linux verification job, export each bundle on its originating Mac.
 
@@ -93,7 +129,7 @@ verify:
       with:
         pattern: xcode-shard-${{ github.run_attempt }}-*
         path: results
-    - uses: bojieitsit/shardproof@f79212dedf59cb3c1fef891b712c72dad8f37c97
+    - uses: bojieitsit/shardproof@v0.1.0b6
       id: distribution
       with:
         plan: expected/plan.json
@@ -112,10 +148,10 @@ The action writes a counts-only job summary and exposes `steps.distribution.outp
 
 | Status | Default exit | With `strict: true` | Meaning |
 | --- | ---: | ---: | --- |
-| `passed` | 0 | 0 | Every planned ID has one recorded attempt. |
-| `mismatch` | 0 with a warning | 1 | At least one ID is missing, unexpected or repeated. |
-| `incomplete` | 2 | 2 | A result is absent, invalid or incompatible. |
-| `error` | 2 | 2 | An input or the enumeration is invalid. |
+| `passed` | 0 | 0 | No selector was removed, or every planned ID has one recorded attempt in the result check. |
+| `mismatch` | 0 with a warning | 1 | A selector was removed, or at least one result ID is missing, unexpected or repeated. |
+| `incomplete` | 2 | 2 | The selections cannot be compared or the results are incomplete. |
+| `error` | 2 | 2 | The input combination or an input value is invalid. |
 
 Failed and skipped functions count as attempts. Keep every original test job as a required check. See the [integration workflow](../.github/workflows/xcode.yml) for examples using the repository's exported Xcode results.
 

@@ -61,8 +61,23 @@ jobs:
           plan: Test Results/plan.json
           shards: 2
           results: Test Results/cart.json
-      - name: Assert all four verdicts
+      - name: Warn when a method disappears from an Xcode test plan
+        uses: ./
+        id: removed
+        with:
+          base-plan: examples/plans/base.xctestplan
+          current-plan: examples/plans/current.xctestplan
+      - name: Pass when the method is restored
+        uses: ./
+        id: restored
+        with:
+          base-plan: examples/plans/current.xctestplan
+          current-plan: examples/plans/base.xctestplan
+          strict: true
+      - name: Assert plan and result verdicts
         env:
+          REMOVED: ${{ steps.removed.outcome }}/${{ steps.removed.outputs.status }}/${{ steps.removed.outputs.exit-code }}
+          RESTORED: ${{ steps.restored.outcome }}/${{ steps.restored.outputs.status }}/${{ steps.restored.outputs.exit-code }}
           CLEAN: ${{ steps.clean.outcome }}/${{ steps.clean.outputs.status }}/${{ steps.clean.outputs.exit-code }}
           WARN: ${{ steps.warn.outcome }}/${{ steps.warn.outputs.status }}/${{ steps.warn.outputs.exit-code }}
           OVERLAP: ${{ steps.overlap.outcome }}/${{ steps.overlap.outputs.status }}/${{ steps.overlap.outputs.exit-code }}
@@ -72,3 +87,5 @@ jobs:
           test "$WARN" = success/mismatch/0
           test "$OVERLAP" = failure/mismatch/1
           test "$PARTIAL" = failure/incomplete/2
+          test "$REMOVED" = success/mismatch/0
+          test "$RESTORED" = success/passed/0

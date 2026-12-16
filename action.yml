@@ -1,24 +1,30 @@
 name: Shardproof for Xcode
-description: Check XCTest and Swift Testing jobs for missing and duplicate test functions.
+description: Find removed Xcode test selectors or check XCTest and Swift Testing jobs for missing and duplicate test functions.
 inputs:
+  base-plan:
+    description: Baseline .xctestplan path. Use with current-plan alone to compare selections.
+    required: false
+  current-plan:
+    description: Proposed .xctestplan path. Use with base-plan alone to compare selections.
+    required: false
   plan:
-    description: Flat or hierarchical JSON enumeration from xcodebuild for the complete test plan.
-    required: true
+    description: Flat or hierarchical JSON enumeration from xcodebuild. Required with shards and results.
+    required: false
   shards:
-    description: Expected number of independent test jobs.
-    required: true
+    description: Expected number of independent test jobs. Required with plan and results.
+    required: false
   results:
-    description: One literal .xcresult or xcresulttool tests JSON path per line, in shard order.
-    required: true
+    description: One .xcresult or exported tests JSON path per line in shard order. Required with plan and shards.
+    required: false
   strict:
-    description: Fail on a distribution mismatch. Incomplete evidence always fails.
+    description: Fail on removed selectors or a distribution mismatch. Incomplete evidence always fails.
     default: "false"
   summary-only:
     description: Hide individual test IDs in the log. The job summary always omits them.
     default: "true"
 outputs:
   status:
-    description: Distribution verdict (passed, mismatch or incomplete), or error for invalid input.
+    description: Verification verdict (passed, mismatch or incomplete), or error for invalid input.
     value: ${{ steps.verify.outputs.status }}
   exit-code:
     description: Verification exit code (0, 1 or 2).
@@ -29,6 +35,8 @@ runs:
     - id: verify
       shell: bash
       env:
+        BASE_PLAN: ${{ inputs.base-plan }}
+        CURRENT_PLAN: ${{ inputs.current-plan }}
         PLAN: ${{ inputs.plan }}
         SHARDS: ${{ inputs.shards }}
         RESULTS: ${{ inputs.results }}
@@ -37,12 +45,14 @@ runs:
       run: |
         python3 -IBS - <<'PY'
         import os
+        import secrets
         import sys
         from pathlib import Path
 
         sys.path.insert(0, str(Path(os.environ["GITHUB_ACTION_PATH"]) / "src"))
         from pytest_shardproof.render import markdown, terminal
         from pytest_shardproof.xcode import verify_xcode
+        from pytest_shardproof.xcode_plan import compare_plans, plan_markdown, plan_terminal
 
         def flag(name):
             value = os.environ[name].strip().lower()
@@ -50,26 +60,45 @@ runs:
                 raise ValueError(f"{name} must be true or false")
             return value == "true"
 
+        def verify(show_ids):
+            base = os.environ["BASE_PLAN"]
+            current = os.environ["CURRENT_PLAN"]
+            plan = os.environ["PLAN"]
+            shards = os.environ["SHARDS"]
+            results = os.environ["RESULTS"]
+            if base or current:
+                if plan or shards or results:
+                    raise ValueError("Use separate steps for test plans and job results")
+                if not base.strip() or not current.strip():
+                    raise ValueError("Provide both base-plan and current-plan")
+                report = compare_plans(Path(base), Path(current))
+                log = plan_terminal(report, show_ids=show_ids)
+                return report.status, log, plan_markdown(report), "removed Xcode test selectors"
+            paths = [Path(p) for p in results.splitlines() if p.strip()]
+            if not plan.strip() or not shards or not paths:
+                raise ValueError("Provide plan, shards and results or base-plan and current-plan")
+            if not shards.isdecimal():
+                raise ValueError("Provide a positive shard count")
+            report = verify_xcode(Path(plan), int(shards), paths)
+            log = terminal(report, show_ids=show_ids, runner="Xcode")
+            return report.status, log, markdown(report, runner="Xcode"), "a test distribution mismatch"
+
         try:
             strict = flag("STRICT")
-            hide_ids = flag("SUMMARY_ONLY")
-            paths = [Path(p) for p in os.environ["RESULTS"].splitlines() if p.strip()]
-            if not paths:
-                raise ValueError("Provide one result path per line")
-            if not os.environ["SHARDS"].isdecimal():
-                raise ValueError("Provide a positive shard count")
-            report = verify_xcode(Path(os.environ["PLAN"]), int(os.environ["SHARDS"]), paths)
+            status, log, summary, finding = verify(not flag("SUMMARY_ONLY"))
         except (OSError, ValueError) as error:
-            print(f"Shardproof: {error}", file=sys.stderr)
+            log = f"Shardproof: {error}"
             status, code = "error", 2
             summary = "## Shardproof\n\nVerification could not start. Check the step log.\n"
         else:
-            print(terminal(report, show_ids=not hide_ids, runner="Xcode"))
-            summary = markdown(report, runner="Xcode")
-            status = report.status
             code = {"passed": 0, "mismatch": int(strict), "incomplete": 2}[status]
-            if status == "mismatch" and not strict:
-                print("::warning::Shardproof found a test distribution mismatch.")
+
+        token = secrets.token_hex(24)
+        print(f"::stop-commands::{token}")
+        print(log)
+        print(f"::{token}::")
+        if status == "mismatch" and not strict:
+            print(f"::warning::Shardproof found {finding}.")
 
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
             stream.write(summary)

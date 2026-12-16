@@ -18,6 +18,16 @@ For a project-only install, copy the entire [skill directory](../.agents/skills/
 
 For another client that supports [Agent Skills](https://agentskills.io/specification), use its skill directory and invocation syntax. The root [AGENTS.md](../AGENTS.md) is for contributors changing Shardproof itself. Leave it in this repository.
 
+## Review an Xcode test plan change
+
+With [two test plans](xcode.md#compare-test-plans) and Shardproof 0.1.0b6 or later, try this from the repository root.
+
+```text
+Use $shardproof to compare examples/plans/base.xctestplan with examples/plans/current.xctestplan. Which method selector was removed? Keep the plans unchanged and explain what the comparison can prove about execution.
+```
+
+Expect one removal. In an actual pull request, verify the baseline revision and check for a rename before restoring a selector.
+
 ## Try the Xcode example
 
 Open the Shardproof checkout with the Xcode CLI available. This prompt uses sanitized, recorded Swift Testing UI reports. You can also use `shardproof xcode` from the Python package.

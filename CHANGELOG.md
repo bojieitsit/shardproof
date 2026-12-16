@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0b6
+
+- [Compare two Xcode test plans](docs/xcode.md#compare-test-plans) before building an app. Removed method selectors warn by default and fail with `--strict`, even when the new plan is longer. Incomparable plans return 2 with unknown counts. Detailed reports use `shardproof.xcode.plan.v1`.
+- [Check a pull request](docs/github-actions-xcode.md#compare-test-plans) with the `base-plan` and `current-plan` inputs. Use separate steps for selection changes and actual job results.
+- [Replay public CI cases](docs/field-checks.md) including Sentry Cocoa, Datadog and LiteLLM.
+
 ## 0.1.0b5
 
 - Compare existing pytest JUnit XML files with [an independent collection](docs/junit.md#check-a-pytest-collection) in a final CI step. Use `--pytest-collection` with `--shards` or pass a Shardproof `--manifest`. Missing, unexpected and overlapping tests can fail the check with `--strict`. XML-only checks keep their original output.

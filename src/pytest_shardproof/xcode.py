@@ -12,6 +12,7 @@ from .artifacts import parse_object, write_json
 from .output import prepare_summaries, publish_summary, summary_options
 from .render import terminal
 from .verify import Summary, summarize
+from .xcode_plan import check_plans
 
 OUTCOMES = {
     "Passed": "passed",
@@ -298,6 +299,8 @@ def replay_snapkit() -> int:
 
 
 def check_xcode(args: argparse.Namespace) -> int:
+    if args.compare_plans:
+        return check_plans(args)
     if args.demo:
         if any(
             (
@@ -325,6 +328,14 @@ def configure_xcode(xcode: argparse.ArgumentParser) -> None:
         "--demo", action="store_true", help="Replay a local SnapKit split offline."
     )
     source.add_argument(
+        "--compare-plans",
+        metavar=("BASE", "CURRENT"),
+        nargs=2,
+        action="extend",
+        type=Path,
+        help="Review removed method selectors in two .xctestplan files.",
+    )
+    source.add_argument(
         "--plan",
         type=Path,
         help="Flat or hierarchical JSON from xcodebuild -enumerate-tests.",
@@ -347,7 +358,7 @@ def configure_xcode(xcode: argparse.ArgumentParser) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof-xcode",
-        description="Check XCTest and Swift Testing jobs against an Xcode enumeration.",
+        description="Check XCTest and Swift Testing jobs or compare Xcode test plans.",
     )
     configure_xcode(parser)
     args = parser.parse_args()

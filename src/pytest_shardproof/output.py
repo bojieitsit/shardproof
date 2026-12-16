@@ -11,6 +11,10 @@ from .render import MARKDOWN_FOOTER, XCODE_MARKDOWN_FOOTER, markdown, terminal
 from .verify import Summary
 
 SUMMARY_FORMAT = "shardproof.summary.v1"
+PLAN_FORMAT = "shardproof.xcode.plan.v1"
+PLAN_FOOTER = (
+    "Plan selections describe what Xcode should run. Check results to verify execution."
+)
 JUNIT_FORMAT = "shardproof.junit.v1"
 JUNIT_FOOTER = "JUnit reports alone cannot reveal tests missing from every job."
 JUNIT_PYTEST_FORMAT = "shardproof.junit.pytest.v1"
@@ -20,7 +24,11 @@ JUNIT_PYTEST_FOOTER = (
 
 
 def normalized(path: Path) -> Path:
-    return Path(unicodedata.normalize("NFC", str(path.resolve())).casefold())
+    try:
+        resolved = path.resolve()
+    except RuntimeError as error:
+        raise ValueError("Cannot resolve a path with a symlink loop") from error
+    return Path(unicodedata.normalize("NFC", str(resolved)).casefold())
 
 
 def prepare_summaries(
@@ -48,6 +56,7 @@ def prepare_summaries(
                 previous = None
             owned = isinstance(previous, dict) and previous.get("format") in (
                 SUMMARY_FORMAT,
+                PLAN_FORMAT,
                 JUNIT_FORMAT,
                 JUNIT_PYTEST_FORMAT,
             )
@@ -56,6 +65,10 @@ def prepare_summaries(
             owned = text.startswith(
                 "## Shardproof\n\n**Distribution: "
             ) and text.endswith((MARKDOWN_FOOTER + "\n", XCODE_MARKDOWN_FOOTER + "\n"))
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**Xcode plan: ")
+                and text.endswith(PLAN_FOOTER + "\n")
+            )
             owned = owned or (
                 text.startswith("## Shardproof\n\n**JUnit overlap: ")
                 and text.endswith(JUNIT_FOOTER + "\n")

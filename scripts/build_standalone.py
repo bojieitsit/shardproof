@@ -12,6 +12,8 @@ def build(output: Path, runner: str) -> None:
         sample = "pytest_shardproof/snapkit.json"
         files[sample] = (ROOT / "src" / sample).read_bytes()
     modules = (*MODULES, runner)
+    if runner == "xcode":
+        modules += ("xcode_plan",)
     if runner == "junit":
         modules += ("junit_plan",)
     for module in modules:

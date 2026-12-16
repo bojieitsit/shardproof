@@ -126,7 +126,7 @@ def main() -> int:
     configure_junit(junit)
     xcode = sub.add_parser(
         "xcode",
-        help="Check XCTest and Swift Testing jobs against an Xcode enumeration.",
+        help="Check XCTest and Swift Testing jobs or compare Xcode test plans.",
     )
     configure_xcode(xcode)
     args = parser.parse_args()

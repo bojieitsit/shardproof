@@ -478,3 +478,41 @@ def test_standalone_archive_runs_without_site_packages(tmp_path: Path) -> None:
     assert "30" in replay.stdout and "MISMATCH" in replay.stdout
     assert "testHorizontalVerticalEdges()" in replay.stdout
     assert "testHorizontalVerticalDirectionalEdges()" in replay.stdout
+
+
+def test_xcode_plan_removal_before_running_jobs(tmp_path: Path) -> None:
+    plans = EXAMPLES / "plans"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest_shardproof",
+            "xcode",
+            "--compare-plans",
+            str(plans / "base.xctestplan"),
+            str(plans / "current.xctestplan"),
+            "--strict",
+            "--json",
+            "changes.json",
+            "--markdown",
+            "changes.md",
+        ],
+        cwd=tmp_path,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "MISMATCH" in result.stdout
+    assert "CartTests/testCheckout()" in result.stdout
+    detail = read(tmp_path / "changes.json")
+    assert detail["format"] == "shardproof.xcode.plan.v1"
+    assert detail["status"] == "mismatch"
+    assert detail["base_selectors"] == 2 and detail["current_selectors"] == 1
+    assert detail["added"] == []
+    (removed,) = detail["removed"]
+    assert removed["target"] == "ShopTests"
+    assert removed["selector"] == "CartTests/testCheckout()"
+    markdown = (tmp_path / "changes.md").read_text(encoding="utf-8")
+    assert "MISMATCH" in markdown and "CartTests" not in markdown

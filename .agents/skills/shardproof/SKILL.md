@@ -1,6 +1,6 @@
 ---
 name: shardproof
-description: Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
+description: Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Review removed method selectors in Xcode test plans. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
 ---
 
 # Check a test split
@@ -18,7 +18,9 @@ Determine whether each planned ID has exactly one recorded attempt. Report test 
 
 Adapt one example to the actual paths and number of jobs. Capture the checker exit code even on failure. The examples use a POSIX shell and a new directory so an earlier success cannot be mistaken for this result.
 
-**Xcode.** Use one enumeration and a separate result per job. The 0.1.0b5 CLI accepts flat and hierarchical plans. Prefer hierarchical when the suite has empty XCTest base classes. Never drop a short ID based on its spelling. Set `--shards` from the planned matrix. Pass results in one-based job order. Check provenance outside the tool because Xcode exports lack a run binding. Use JSON exports on Linux or macOS, or original `.xcresult` bundles on a Mac with Xcode. The Python package also provides `shardproof xcode`.
+**Xcode plan changes.** With 0.1.0b6 or later, run `shardproof-xcode --compare-plans base.xctestplan current.xctestplan --strict --summary-only` on separate, trusted snapshots. The order matters. Use a private `--json` file for exact selectors. In `shardproof.xcode.plan.v1`, review `removed` and `added` for renames and intentional changes. Incomplete comparisons return 2 with null counts. This check compares explicit selections only. Never infer execution from plan changes.
+
+**Xcode.** Use one enumeration and a separate result per job. The 0.1.0b6 CLI accepts flat and hierarchical plans. Prefer hierarchical when the suite has empty XCTest base classes. Never drop a short ID based on its spelling. Set `--shards` from the planned matrix. Pass results in one-based job order. Check provenance outside the tool because Xcode exports lack a run binding. Use JSON exports on Linux or macOS, or original `.xcresult` bundles on a Mac with Xcode. The Python package also provides `shardproof xcode`.
 
 ```bash
 out=$(mktemp -d "${TMPDIR:-/tmp}/shardproof.XXXXXXXX") || exit 2

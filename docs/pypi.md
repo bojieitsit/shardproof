@@ -4,12 +4,14 @@
 
 For XCTest and Swift Testing, `shardproof xcode --demo` replays a local SnapKit experiment. The [Xcode guide](https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md) also covers standalone installation on macOS and a GitHub Action.
 
+To [review a test plan change](https://github.com/bojieitsit/shardproof/blob/v0.1.0b6/docs/xcode.md#compare-test-plans) before building an app, run `shardproof xcode --compare-plans base.xctestplan current.xctestplan --strict`. This checks for removed method selectors in explicit selections. No Xcode installation is required.
+
 ## Try it
 
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b5
+python -m pip install pytest-shardproof==0.1.0b6
 shardproof demo
 ```
 
@@ -25,7 +27,7 @@ Compare one report per job from the same run and environment. The test jobs can 
 shardproof junit --reports first.xml second.xml --shards 2 --strict
 ```
 
-The checker finds `(classname, name)` pairs that occur in multiple reports. JUnit alone cannot tell you which tests were absent from all jobs. See the [LiteLLM example](https://github.com/bojieitsit/shardproof#litellm-example) and [standalone JUnit checker](https://github.com/bojieitsit/shardproof/blob/v0.1.0b5/docs/junit.md).
+The checker finds `(classname, name)` pairs that occur in multiple reports. JUnit alone cannot tell you which tests were absent from all jobs. See the [LiteLLM example](https://github.com/bojieitsit/shardproof#litellm-example) and [standalone JUnit checker](https://github.com/bojieitsit/shardproof/blob/v0.1.0b6/docs/junit.md).
 
 Starting with beta 5, you can also check an independent pytest collection. Collect the full suite without any shard selection. Use the same revision, pytest root and environment in the test jobs. Keep the original job exit codes visible.
 
@@ -42,7 +44,7 @@ The final step can identify missing node IDs from standard pytest XML. If you al
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b5"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b6"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

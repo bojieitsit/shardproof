@@ -14,8 +14,32 @@ The demo replays sanitized local SnapKit results offline and exits successfully 
 
 ## Other installation options
 
-- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
-- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b5/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+- Download [shardproof-xcode.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-xcode.pyz) and run `python3 -IS shardproof-xcode.pyz --demo`. It needs Python 3.9+ and the standard library.
+- If you use the [pytest package](https://pypi.org/project/pytest-shardproof/0.1.0b6/), run `shardproof xcode --demo`. Both commands accept the same inputs.
+
+## Compare test plans
+
+When a PR changes a test plan, a test can disappear from the plan and every job. Compare the old and new selections before you run the jobs. This reads two JSON files locally and needs no build, simulator or Xcode. Use the standalone checker or replace `shardproof-xcode` with `shardproof xcode` in the Python package.
+
+Try the [two sample plans](../examples/plans) from the repository root with Shardproof 0.1.0b6 or later.
+
+```bash
+shardproof-xcode --compare-plans examples/plans/base.xctestplan examples/plans/current.xctestplan
+```
+
+The proposed plan still selects `CartTests/testEmpty()` but drops `CartTests/testCheckout()`. Expect one removal and a warning. Reverse the files to see a passing addition. In a pull request, use the target branch as the baseline. [Run the check in GitHub Actions](github-actions-xcode.md#compare-test-plans) or [replay real plan changes](field-checks.md#sentry-cocoa).
+
+| Verdict | Meaning | Default exit | Strict exit |
+| --- | --- | ---: | ---: |
+| `PASSED` | No selectors removed. New method selectors are allowed. | 0 | 0 |
+| `MISMATCH` | At least one method selector disappeared. Review the change, including possible renames. | 0 | 1 |
+| `INCOMPLETE` | The plans cannot be compared safely. | 2 | 2 |
+
+Use two separate regular files. Each version 1 plan must have the same targets, configurations and other settings, with a nonempty `selectedTests` array of strings for every enabled target. All targets must be enabled. Order within `testTargets` and `selectedTests` does not matter. Shardproof compares exact `Suite/method` strings within each target, including its container and identifier. The same method in another target cannot hide a removal.
+
+An unchanged whole-suite selector counts as one entry. Shardproof cannot see membership changes inside it. Changes to whole-suite selectors, overlapping suite and method selections, nested paths, duplicate entries, exclusions via `skippedTests`, unsupported formats and changes outside the selection lists produce `INCOMPLETE`. Use a full enumeration and job reports to verify execution. A passing comparison cannot establish that selectors resolve to real tests.
+
+Add `--strict` to fail on removals, `--summary-only` to hide names in the terminal or `--markdown summary.md` for counts only. The optional `--json changes.json` report uses `shardproof.xcode.plan.v1`. Its `removed` and `added` arrays identify the container, identifier, target and selector. Both arrays and the selector counts are `null` for an incomplete comparison. Keep detailed reports private. Use separate invocations for `--compare-plans` and `--plan`.
 
 ## Try it in a checkout
 

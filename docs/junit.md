@@ -4,7 +4,7 @@ If each CI job already writes a JUnit XML file, Shardproof can find tests record
 
 ## Check your reports
 
-With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b5/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
+With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
 
 ```bash
 grep '  shardproof-junit.pyz$' SHA256SUMS | shasum -a 256 -c -
@@ -14,7 +14,7 @@ python3 -IS shardproof-junit.pyz --reports first.xml second.xml --shards 2
 If you prefer the Python package, use a Python 3.11+ virtual environment. The package includes a pytest plugin. Only the job that compares the files needs the package.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b5
+python -m pip install pytest-shardproof==0.1.0b6
 shardproof junit --reports first.xml second.xml --shards 2
 ```
 
