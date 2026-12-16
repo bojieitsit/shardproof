@@ -39,6 +39,19 @@ shardproof-xcode --plan plan.json --shards 2 \
 
 The [GitHub Action](docs/github-actions-xcode.md) accepts result bundles on macOS or exported JSON on Linux. No changes to your app or test targets are required. Shardproof counts each parameterized Swift test once per function. [Tested on Xcode 16.4, 26.6, 27.2 and 27.3](docs/xcode.md#what-shardproof-checks).
 
+### Sentry Cocoa
+
+Both TestServer jobs passed after the move from V9 to V10, but **12 network tracker tests were missing from the V10 plan**. We found the gap by manually comparing Sentry's Xcode test plans and public CI logs. The V9 runs showed which tests had passed on each platform.
+
+After [our report](https://github.com/getsentry/sentry-cocoa/issues/10141), the Sentry team [restored all 12 selectors](https://github.com/getsentry/sentry-cocoa/pull/10147). Ten tests returned on both platforms. Mac Catalyst also regained two Session Replay tests.
+
+| Platform | Passed before the fix | Passed with the fix |
+| --- | ---: | ---: |
+| macOS | [5](https://github.com/getsentry/sentry-cocoa/actions/runs/49550135438/job/152566243480) | [15](https://github.com/getsentry/sentry-cocoa/actions/runs/49795955395/job/153419235501) |
+| Mac Catalyst | [5](https://github.com/getsentry/sentry-cocoa/actions/runs/49550135438/job/152566243501) | [17](https://github.com/getsentry/sentry-cocoa/actions/runs/49795955395/job/153419235440) |
+
+When migrating a test plan, keep an independent list of expected tests for each platform. Shardproof cannot flag a test missing from both the plan and every job's results.
+
 ### Swift Atomics on an iPhone simulator
 
 We split [Swift Atomics 1.3.1](https://github.com/apple/swift-atomics/tree/0442cb5a3f98ab802acb777929fdb446bda11a34) into two local jobs. One passed 987 tests and the other passed 985. Shardproof confirmed all 1,972 ran exactly once.
