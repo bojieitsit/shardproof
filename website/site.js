@@ -156,9 +156,17 @@ function setupInstall() {
   const guide = select("#guide")
   const detail = select("#install-detail")
   const download = select("#download")
+  const switchExample = select("#switch-example")
   const release = select(".version").textContent
+  const checks = {xcode: "results", pytest: "collection"}
+  const reports = "  --shards 2 \\\n  --reports first.xml second.xml"
   const choices = {
     xcode: [commands.textContent, detail.textContent, "Xcode guide", guide.href, "shardproof-xcode.pyz"],
+    results: [
+      "python3 -IS shardproof-xcode.pyz \\\n  --plan plan.json --shards 2 \\\n  --results first.xcresult second.xcresult",
+      "On a Mac with Xcode, download the checker and run it with your test list and two result bundles. Replace the sample paths with yours.",
+      "Get the plan and results", guide.href + "#check-your-project", "shardproof-xcode.pyz"
+    ],
     plans: [
       "shardproof-xcode --compare-plans \\\n  base.xctestplan \\\n  current.xctestplan --strict",
       "Use the Homebrew CLI to compare methods listed in selectedTests. Both plans need matching settings and no skippedTests.",
@@ -169,9 +177,14 @@ function setupInstall() {
       "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
       "pytest guide", "https://github.com/bojieitsit/shardproof#check-a-suite"
     ],
+    collection: [
+      "python3 -IS shardproof-junit.pyz \\\n  --pytest-collection collected.txt \\\n" + reports,
+      "Find missing and duplicate tests with Python 3.9+. Download the checker, then point it at your saved pytest collection and two JUnit XML reports.",
+      "Collect the full suite", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md#check-a-pytest-collection", "shardproof-junit.pyz"
+    ],
     junit: [
-      "python3 -IS shardproof-junit.pyz \\\n  --shards 2 \\\n  --reports first.xml second.xml",
-      "Use Python 3.9+ to find overlap in two reports from the same run. To find missing tests too, pass the saved output of pytest --collect-only -q with --pytest-collection.",
+      "python3 -IS shardproof-junit.pyz \\\n" + reports,
+      "Find duplicates with Python 3.9+. Download the checker and replace first.xml and second.xml with paths to two reports from the same run.",
       "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
     ],
     actions: [
@@ -186,27 +199,38 @@ function setupInstall() {
     feedback.textContent = ""
     copy.replaceChildren(icon("copy"))
   }
-  for (const option of all("[data-env]")) {
-    option.addEventListener("click", () => {
-      clearFeedback()
-      const [code, text, label, url, archive] = choices[option.dataset.env]
-      for (const item of all("[data-env]")) item.setAttribute("aria-pressed", String(item === option))
-      commands.textContent = code
-      commands.parentElement.scrollLeft = 0
-      detail.textContent = text
-      guide.replaceChildren(label, icon("external"))
-      guide.href = url
-      download.hidden = !archive
-      if (archive) {
-        download.href = `https://github.com/bojieitsit/shardproof/releases/download/${release}/${archive}`
-        download.textContent = "Download " + archive
-      }
-      for (const note of all(".cli-note")) note.hidden = note.id !== option.dataset.env + "-cli"
-      select("#start-title").textContent = option.dataset.env === "actions" ? "Check your CI" : "Run it locally"
-    })
+  let environment = "xcode"
+  let ownFiles = false
+  function show(env, useFiles) {
+    environment = env
+    ownFiles = useFiles
+    clearFeedback()
+    const choice = ownFiles && checks[env] ? checks[env] : env
+    const [code, text, label, url, archive] = choices[choice]
+    for (const item of all("[data-env]")) item.setAttribute("aria-pressed", String(item.dataset.env === env))
+    commands.textContent = code
+    commands.parentElement.scrollLeft = 0
+    detail.textContent = text
+    guide.replaceChildren(label, icon("external"))
+    guide.href = url
+    download.hidden = !archive
+    if (archive) {
+      download.href = `https://github.com/bojieitsit/shardproof/releases/download/${release}/${archive}`
+      download.textContent = "Download " + archive
+    }
+    switchExample.hidden = !checks[env]
+    switchExample.textContent = ownFiles ? "Try a sample" : "Check your own reports"
+    for (const note of all(".cli-note")) note.hidden = note.id !== choice + "-cli"
+    select("#start-title").textContent = env === "actions" ? "Check your CI" : "Run it locally"
   }
-  select("#try-plans").addEventListener("click", () => select('[data-env="plans"]').click())
-  select("#try-junit").addEventListener("click", () => select('[data-env="junit"]').click())
+  for (const option of all("[data-env]")) {
+    option.addEventListener("click", () => show(option.dataset.env, ownFiles))
+  }
+  for (const link of all("[data-check]")) {
+    link.addEventListener("click", () => show(link.dataset.check, true))
+  }
+  switchExample.addEventListener("click", () => show(environment, !ownFiles))
+  show(environment, ownFiles)
   copy.addEventListener("click", async () => {
     clearFeedback()
     const code = commands.textContent
@@ -226,6 +250,7 @@ function setupInstall() {
     timer = setTimeout(clearFeedback, 2600)
   })
   select(".options").hidden = false
+  select(".next-step").hidden = false
   copy.hidden = false
 }
 setupInstall()

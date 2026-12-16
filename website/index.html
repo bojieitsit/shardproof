@@ -50,7 +50,7 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Compare <a href="#install" id="try-plans">Xcode test plans</a> before a run or check <a href="#install" id="try-junit">JUnit XML reports</a> afterward.</p>
+        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Compare <a href="#install" data-check="plans">Xcode test plans</a> before a run or check <a href="#install" data-check="junit">JUnit XML reports</a> afterward.</p>
         <div class="cta">
           <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
@@ -185,6 +185,17 @@
           <button class="change" type="button" id="change"></button>
         </div>
       </div>
+      <div class="next-step" hidden>
+        <div>
+          <h3>Check your own tests</h3>
+          <p>Run locally. No upload required.</p>
+        </div>
+        <div class="paths">
+          <a href="#install" data-check="xcode">Xcode results<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="#install" data-check="pytest">pytest + XML<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="#install" data-check="junit">JUnit XML<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
     </section>
     <section id="examples" class="section" aria-labelledby="examples-title">
       <h2 id="examples-title">What the counts miss</h2>
@@ -218,12 +229,13 @@
       </div>
       <a class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/field-checks.md">Reproduce the public CI checks <svg aria-hidden="true"><use href="#external"/></svg></a>
     </section>
-    <section class="section start" id="install" aria-labelledby="start-title">
+    <section class="section start" id="install" aria-labelledby="start-title" tabindex="-1">
       <div>
         <h2 id="start-title">Run it locally</h2>
         <p id="install-detail" aria-live="polite">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
         <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
+        <button type="button" id="switch-example" class="guide" hidden></button>
       </div>
       <div class="terminal">
         <div class="bar">
@@ -242,7 +254,9 @@ brew install bojieitsit/shardproof/shardproof-xcode
 shardproof-xcode --demo</code></pre>
         <div id="plans-cli" class="cli-note" hidden>Shardproof warns about removed methods by default. With --strict, removals return exit code 1. Incomparable plans return 2. This check cannot tell which tests ran.</div>
         <div id="actions-cli" class="cli-note" hidden>Reviewing a test plan change? Use <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md#compare-test-plans">base-plan and current-plan</a> to compare the two files before running tests.</div>
-        <div id="junit-cli" class="cli-note" hidden>With the Python package and a saved pytest collection<code>shardproof junit --pytest-collection collected.txt --shards 2 --reports first.xml second.xml</code></div>
+        <div id="results-cli" class="cli-note" hidden>Use the full test list from <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#check-your-project">xcodebuild -enumerate-tests</a> and one result bundle per job. A .xctestplan file cannot replace plan.json.</div>
+        <div id="collection-cli" class="cli-note" hidden>Need collected.txt? Collect the suite once without splitting it. Match both jobs’ revision, environment and shared filters. Keep pytest’s default XML names.<code>python -m pytest --collect-only -q --color=no --disable-warnings &gt; collected.txt</code></div>
+        <div id="junit-cli" class="cli-note" hidden>XML alone cannot reveal tests missing from every job. <a href="#install" data-check="pytest">Compare with a pytest collection</a> to check for missing tests too.</div>
         <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
       </div>
     </section>

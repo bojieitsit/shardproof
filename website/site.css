@@ -221,7 +221,6 @@ h1 span { color: var(--mint) }
   padding: 30px 32px;
   border-left: 1px solid var(--line);
   background: #0e1925;
-  border-radius: 0 0 20px;
 }
 #verdict { width: 100% }
 .statusline { gap: 12px; font-size: .93rem; color: var(--soft); font-weight: 650 }
@@ -240,6 +239,29 @@ h1 span { color: var(--mint) }
 .report span:first-child { color: var(--coral) }
 .report span:last-child { color: var(--amber) }
 .change { font-size: .93rem; font-weight: 700; color: var(--mint); gap: 8px; margin-top: 17px; min-height: 34px }
+.next-step, .paths, .paths a { display: flex; align-items: center }
+.next-step {
+  justify-content: space-between;
+  padding: 18px 30px;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+.next-step h3 { font-size: 1rem; letter-spacing: -.02em }
+.next-step p { color: var(--muted); font-size: .88rem }
+.paths { gap: 10px }
+.paths a {
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid #335459;
+  border-radius: 9px;
+  background: #12282e;
+  color: var(--mint);
+  font-size: .9rem;
+  font-weight: 700;
+}
+.paths svg { transform: rotate(90deg) }
 #fallback { padding: 32px; min-height: 210px; color: var(--soft) }
 #fallback a { color: var(--mint); text-decoration: underline }
 .section { margin-top: 105px }
@@ -264,6 +286,7 @@ h1 span { color: var(--mint) }
 .guide { gap: 6px; color: var(--mint); margin-top: 21px; width: fit-content; font-weight: 680 }
 #download { margin-top: 10px; font-size: .92rem; color: var(--soft); overflow-wrap: anywhere }
 #download:hover { color: var(--mint) }
+#switch-example { font-size: .92rem; margin-top: 12px; min-height: 36px }
 .terminal { border-radius: 16px; background: #091019; border: 1px solid var(--line) }
 .bar { border-bottom: 1px solid var(--line); padding: 12px 17px; position: relative }
 .options { gap: 4px; flex-wrap: wrap }
@@ -282,6 +305,7 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .navlinks a:hover, footer a:hover, .version:hover, .examples a:hover h3 { color: var(--mint) }
   .primary:hover { background: #8aecd6; transform: translateY(-2px) }
   .github:hover, .secondary:hover { background: #1b2c39; border-color: #7c93a4 }
+  .paths a:hover { background: #183839; border-color: var(--mint) }
   .modes button:hover, .options button:hover, .change:hover, .guide:hover { color: white }
   .tile:enabled:hover { transform: translateY(-3px); border-color: var(--amber); color: var(--amber) }
   #copy-code:hover { color: var(--mint); background: #192936 }
@@ -306,7 +330,9 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .shards { padding: 24px 30px }
   .job { gap: 20px }
   .tiles { gap: 10px }
-  .result { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; border-radius: 0 0 20px 20px; border-top: 1px solid var(--line); border-left: 0 }
+  .result { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--line); border-left: 0 }
+  .next-step { align-items: stretch; flex-direction: column }
+  .paths a { flex: 1 }
   .statusline { justify-content: flex-start; gap: 18px }
   .counts { margin: 6px 0 2px }
   .change { flex: none; margin-top: 0 }
@@ -344,6 +370,10 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .hint { margin-top: 17px; font-size: .84rem; align-items: flex-start }
   .hint svg { margin-top: 2px }
   .result { padding: 19px 18px; display: block }
+  .next-step { padding: 18px; gap: 12px }
+  .paths { gap: 6px }
+  .paths a { font-size: .8rem; padding: 0 4px; text-align: center; line-height: 1.3 }
+  .paths svg { display: none }
   .statusline { justify-content: space-between }
   .change { margin-top: 12px; min-height: 40px }
   .counts { font-size: 1.35rem; margin-top: 10px }
@@ -376,7 +406,7 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .button { padding: 0 13px }
   .options button, .modes button { font-size: .73rem }
   .options button { padding-inline: 5px }
-  .demo-header, .result, .shards { padding-inline: 12px }
+  .demo-header, .result, .shards, .next-step { padding-inline: 12px }
   .tiles { gap: 3px }
 }
 @media (prefers-reduced-motion: no-preference) {
