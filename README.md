@@ -9,7 +9,7 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 | Test runner or report | Get started |
 | --- | --- |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-xcode.pyz) |
-| **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/). |
+| **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/) · [DESC example](#desc-example) |
 | **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
 
 **[Beta 6](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b6)** · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
@@ -133,6 +133,14 @@ To also try a clean split and a missing report with two local workers per job, i
 python -m pip install "pytest-shardproof[parallel]==0.1.0b6"
 shardproof demo --all --xdist
 ```
+
+## DESC example
+
+All [24 JAX compatibility jobs](https://github.com/PlasmaControl/DESC/actions/runs/38797937874) passed, but **one entire group never ran**. DESC split its unit tests into [three pytest groups](https://github.com/PlasmaControl/DESC/blob/1d5c1d55f14cc594043ba1b9ee69c44538058ef7/.github/workflows/jax_tests.yml#L64-L69). The matrix scheduled [only groups 1 and 2](https://github.com/PlasmaControl/DESC/blob/1d5c1d55f14cc594043ba1b9ee69c44538058ef7/.github/workflows/jax_tests.yml#L19-L38) for each of 12 JAX versions.
+
+We compared public CI logs from the same checkout. Each JAX version recorded the same 582 test IDs. The [regular unit jobs](https://github.com/PlasmaControl/DESC/actions/runs/38797937468) recorded 873 distinct IDs across Python versions, including **291 absent from every JAX job**. DESC [merged our one-line fix](https://github.com/PlasmaControl/DESC/pull/2451) to schedule group 3 for each version, expanding the matrix from 24 to 36 jobs.
+
+For a three-way split, set `--shards 3` when you [collect the plan](#1-collect-the-plan) for each version. If only two reports arrive, [verification](#3-verify-the-reports) returns `INCOMPLETE` (exit 2) and leaves the missing test count unknown.
 
 ## SymPy example
 
