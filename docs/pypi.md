@@ -11,7 +11,7 @@ To [review a test plan change](https://github.com/bojieitsit/shardproof/blob/v0.
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b9
+python -m pip install pytest-shardproof==0.1.0b10
 shardproof demo
 ```
 
@@ -33,17 +33,23 @@ Review disappearances for renames and planned removals. The [comparison guide](h
 
 ## Compare a pull request
 
-[Run the GitHub Action](https://github.com/bojieitsit/shardproof/blob/v0.1.0b9/docs/github-actions-diff.md) to compare a pull request with the base commit. It writes counts to the job summary and hides test IDs in the log by default.
+[Run the GitHub Action](https://github.com/bojieitsit/shardproof/blob/v0.1.0b10/docs/github-actions-diff.md) to compare a pull request with the base commit. It writes counts to the job summary and hides test IDs in the log by default.
 
 ## Verify Playwright shards
 
-Save the complete JSON list with `npx playwright test --list --reporter=json` and one JSON report per native shard. Run the check in a final job.
+Before installing browsers, save the full inventory with `npx playwright test --list --reporter=json`. Repeat the command with each scheduled job's actual `--shard` value to produce `list-1.json` and `list-2.json`. Check [which tests the jobs select](https://github.com/bojieitsit/shardproof/blob/v0.1.0b10/docs/playwright.md#check-selection-before-running-tests).
+
+```bash
+shardproof playwright --plan list.json --shards 2 --lists list-1.json list-2.json --strict
+```
+
+After running the tests, use the same inventory and one execution report per native shard to check what ran.
 
 ```bash
 shardproof playwright --plan list.json --shards 2 --reports first.json second.json --strict
 ```
 
-The [Playwright guide](https://github.com/bojieitsit/shardproof/blob/v0.1.0b9/docs/playwright.md) includes a Chromium and WebKit example. Each project has its own IDs. A retry in one job counts as another attempt without creating a duplicate.
+The [Playwright guide](https://github.com/bojieitsit/shardproof/blob/v0.1.0b10/docs/playwright.md) includes a Chromium and WebKit example. Each project has its own IDs. A retry in one job counts as another attempt without creating a duplicate.
 
 ## Already have JUnit XML?
 
@@ -70,7 +76,7 @@ The final step can identify missing node IDs from standard pytest XML. If you al
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b9"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b10"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

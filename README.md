@@ -11,18 +11,18 @@ If you split tests across jobs, Shardproof also checks each planned test ID agai
 | Test runner or report | Get started |
 | --- | --- |
 | **Two CI runs** · one or more jobs | [Compare a pull request automatically](docs/github-actions-diff.md) · [Check JUnit, Playwright or Xcode results locally](docs/diff.md) |
-| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-xcode.pyz) |
+| **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-xcode.pyz) |
 | **Playwright Test** · native JSON | [Check a split](#playwright) · [Compare runs](docs/diff.md#playwright) · [GitHub Action](docs/playwright.md#github-actions) · [Public CI examples](#playwright-examples) |
 | **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/) · [DESC example](#desc-example) |
 | **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
 
-**[Beta 9](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b9)** · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
+**[Beta 10](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b10)** · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
 Find [Shardproof for Xcode on GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode) or [try it on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required for the demo.
 
 ## Compare two runs
 
-Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-diff.pyz) for Python 3.9+ or build it from this checkout to try the sample offline.
+Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-diff.pyz) for Python 3.9+ or build it from this checkout to try the sample offline.
 
 ```bash
 python3 -IS scripts/build_diff.py
@@ -32,7 +32,7 @@ python3 -IS dist/shardproof-diff.pyz junit \
 
 Both reports show three passes. The second report adds two IDs, loses `testRefund` and marks `testTax` as skipped. Check for intentional changes and renames before enabling `--strict`.
 
-With [pytest-shardproof 0.1.0b9](https://pypi.org/project/pytest-shardproof/0.1.0b9/) installed, use `shardproof diff junit --base main.xml --current pr.xml` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult`. [See the examples and limits](docs/diff.md), including exported Xcode JSON and multiple reports per run.
+With [pytest-shardproof 0.1.0b10](https://pypi.org/project/pytest-shardproof/0.1.0b10/) installed, use `shardproof diff junit --base main.xml --current pr.xml` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult`. [See the examples and limits](docs/diff.md), including exported Xcode JSON and multiple reports per run.
 
 ### Compare a pull request
 
@@ -58,9 +58,13 @@ shardproof playwright --plan list.json --shards 2 --reports first.json second.js
 
 In our [two-browser example](docs/playwright.md#replay-the-example), 12 attempts cover 10 distinct tests. Two tests passed on retry. Filtering out one refund test removes two IDs, one per browser. Run `shardproof diff playwright --base base.json --current current.json` to see which ones disappeared.
 
-**Before installing browsers** you can [check the CI matrix with `--list`](docs/playwright.md#check-selection-before-running-tests) on `main`. Give Shardproof the full list and one list per scheduled job. In the example, scheduling only `1/4` and `2/4` leaves 5 of 10 IDs unselected. The released beta 9 checks execution reports.
+**Before installing browsers**, [check the CI matrix with `--list`](docs/playwright.md#check-selection-before-running-tests). Compare the full inventory with one JSON list per scheduled job. In the example, scheduling only `1/4` and `2/4` leaves 5 of 10 IDs unselected.
 
-[Generate the reports](docs/playwright.md#check-your-suite) · [Download the standalone checker](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-playwright.pyz) · [Use the GitHub Action](docs/playwright.md#github-actions)
+```bash
+shardproof playwright --plan list.json --shards 2 --lists list-1.json list-2.json --strict
+```
+
+[Generate the reports](docs/playwright.md#check-your-suite) · [Download the standalone checker](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-playwright.pyz) · [Use the GitHub Action](docs/playwright.md#github-actions)
 
 ### Playwright examples
 
@@ -135,7 +139,7 @@ Expect `PASSED` for the control and `MISMATCH` for the overlap. The replay exits
 
 ## JUnit XML
 
-Already have one JUnit XML file per job? Download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-junit.pyz) and compare the reports with Python 3.9+. No plugin or test rerun required. Use one run attempt and one environment at a time.
+Already have one JUnit XML file per job? Download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-junit.pyz) and compare the reports with Python 3.9+. No plugin or test rerun required. Use one run attempt and one environment at a time.
 
 ```bash
 python3 -IS shardproof-junit.pyz --reports 'reports/*.xml' --shards 2
@@ -172,7 +176,7 @@ The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virt
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0b9
+python -m pip install pytest-shardproof==0.1.0b10
 shardproof demo
 ```
 
@@ -183,7 +187,7 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b9"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b10"
 shardproof demo --all --xdist
 ```
 
@@ -223,7 +227,7 @@ Use this distribution check when **separate pytest invocations** should cover on
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split, included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b9"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b10"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -281,7 +285,7 @@ For XCTest and Swift Testing, use the [Xcode action](docs/github-actions-xcode.m
 
 The [manual workflow](.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b9"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b9`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b10"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b10`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 

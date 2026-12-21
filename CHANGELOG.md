@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b10
 
 - [Check Playwright selection before running tests](docs/playwright.md#check-selection-before-running-tests) with `shardproof playwright --lists` or the `playwright-lists` action input. Compare one native shard list per scheduled job with a full inventory. Report unscheduled shards, unselected IDs, overlaps and unexpected IDs separately from execution results.
 

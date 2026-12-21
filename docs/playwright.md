@@ -2,7 +2,7 @@
 
 A green Playwright run can miss a test in one browser. Choose the check that matches the evidence you have.
 
-- **Before execution.** [Check the scheduled jobs](#check-selection-before-running-tests) against the full list without installing browsers. Available on `main`.
+- **Before execution.** [Check the scheduled jobs](#check-selection-before-running-tests) against the full list without installing browsers. Requires beta 10 or later.
 - **One run.** Compare an independent, unsharded test list with one report per job. Find missing, unexpected and duplicated tests.
 - **Two runs.** [Compare the base and current reports](diff.md#playwright) to find tests that disappeared or became skipped. A single job per revision is enough.
 
@@ -28,7 +28,7 @@ The checked-in JSON files are reduced exports from Playwright Test 1.66.1. To ge
 
 ## Check selection before running tests
 
-The `--lists` option (alias `--list`) and `playwright-lists` action input are available from [this commit](https://github.com/bojieitsit/shardproof/commit/18e551f307f6f84cb9fb914a20e35a3cdd8d2730). The beta 9 release predates this check. From the repository root, replay the two job lists offline with Python 3.9+.
+Use `--lists` (alias `--list`) or the [`playwright-lists` action input](#github-actions) with Shardproof 0.1.0b10 or later. From the repository root, replay the two job lists offline with Python 3.9+.
 
 ```bash
 python3 -IS scripts/build_playwright.py
@@ -64,7 +64,7 @@ Try `1/4 2/4` in the loop with the cart example and a fresh output directory. Ke
 
 ## Check your suite
 
-Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b9/) with `python -m pip install pytest-shardproof==0.1.0b9` in a Python 3.11+ virtual environment. Only the verification job needs it.
+Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b10/) with `python -m pip install pytest-shardproof==0.1.0b10` in a Python 3.11+ virtual environment. Only the verification job needs it.
 
 From your Playwright project, save the [test list](https://playwright.dev/docs/test-cli) before applying [sharding](https://playwright.dev/docs/test-sharding). Use a fresh private directory and the same revision, configuration, selected projects and shared filters throughout.
 
@@ -80,7 +80,7 @@ shardproof playwright --plan "$out/list.json" --shards 2 \
 
 In CI, keep each test command in its own job and collect the files from the same run attempt. Derive `--shards` from the intended matrix size. Multiple files require native shard numbers. Shardproof reads `config.shard`, so file order does not matter. One unsharded execution report works with `--shards 1`. The CLI accepts quoted globs restricted to the intended result files. Exclude the test list.
 
-For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
+For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
 
 ## GitHub Actions
 

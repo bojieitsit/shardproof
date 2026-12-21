@@ -1,3 +1,3 @@
 """PYTEST_DONT_REWRITE"""
 
-__version__ = "0.1.0b9"
+__version__ = "0.1.0b10"
