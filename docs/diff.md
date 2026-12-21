@@ -8,7 +8,7 @@ Use the same environment, reporter settings and filters. Check job completion se
 
 ## Try it offline
 
-Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-diff.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/SHA256SUMS) into the same directory. Check the archive with `grep '  shardproof-diff.pyz$' SHA256SUMS | shasum -a 256 -c -`. Run `python3 -IS shardproof-diff.pyz --help` with Python 3.9 or later. The checker reads local reports and needs only the standard library.
+Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-diff.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/SHA256SUMS) into the same directory. Check the archive with `grep '  shardproof-diff.pyz$' SHA256SUMS | shasum -a 256 -c -`. Run `python3 -IS shardproof-diff.pyz --help` with Python 3.9 or later. The checker reads local reports and needs only the standard library.
 
 To try the sample files, build the same archive from the repository root.
 
@@ -27,7 +27,7 @@ The [base report](../examples/diff/base.xml) and [current report](../examples/di
 | `testSearch`, `testSort` | Absent | Passed | These additions account for the higher total. |
 | `testPay` | Passed | Passed | No change. |
 
-With the Python package, replace `python3 -IS dist/shardproof-diff.pyz` with `shardproof diff`. Run `python -m pip install pytest-shardproof==0.1.0b10` in a Python 3.11+ virtual environment. Only the comparison step needs Shardproof.
+With the Python package, replace `python3 -IS dist/shardproof-diff.pyz` with `shardproof diff`. Run `python -m pip install pytest-shardproof==0.1.0b11` in a Python 3.11+ virtual environment. Only the comparison step needs Shardproof.
 
 ## Compare JUnit XML
 

@@ -64,9 +64,22 @@ Try `1/4 2/4` in the loop with the cart example and a fresh output directory. Ke
 - **INCOMPLETE** returns 2 if a job list is absent, repeated, invalid or incompatible. An empty numbered shard is valid. Every list must declare the same native total. Supply one native shard per job, including `1/1` for one job.
 - The private `shardproof.playwright.selection.v1` JSON includes `unscheduled_shards`, `unselected`, `duplicates` and `unexpected`. These fields are null on incomplete checks. Test IDs are arrays of project ID, file, nested titles and test title. No attempt or outcome counts are inferred.
 
+### When every job lists the full suite
+
+If a job's JSON has `config.shard: null`, check whether `config.argv` puts `--shard` after a standalone `--`. Playwright stops parsing options at that separator. Starting in beta 11, Shardproof points out this argument order when a job needs a shard number. It reports `INCOMPLETE` (exit 2) without printing the command line.
+
+For a `test:e2e` script that runs `playwright test` directly, [pnpm forwards arguments after the script name](https://pnpm.io/10.x/cli/run). Compare the lists without launching browsers.
+
+```diff
+- pnpm test:e2e --list --reporter=json -- --shard=1/3
++ pnpm test:e2e --list --reporter=json --shard=1/3
+```
+
+Keep `--list` before any separator. If a wrapper consumes `--`, check the arguments reaching Playwright before changing the script. Regenerate the full list and all job lists, then verify the split again. [See the Smart Sentinel Eye example](../README.md#playwright-examples).
+
 ## Check your suite
 
-Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b10/) with `python -m pip install pytest-shardproof==0.1.0b10` in a Python 3.11+ virtual environment. Only the verification job needs it.
+Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b11/) with `python -m pip install pytest-shardproof==0.1.0b11` in a Python 3.11+ virtual environment. Only the verification job needs it.
 
 From your Playwright project, save the [test list](https://playwright.dev/docs/test-cli) before applying [sharding](https://playwright.dev/docs/test-sharding). Use a fresh private directory and the same revision, configuration, selected projects and shared filters throughout.
 
@@ -82,7 +95,7 @@ shardproof playwright --plan "$out/list.json" --shards 2 \
 
 In CI, keep each test command in its own job and collect the files from the same run attempt. Derive `--shards` from the intended matrix size. Multiple files require native shard numbers. Shardproof reads `config.shard`, so file order does not matter. One unsharded execution report works with `--shards 1`. The CLI accepts quoted globs restricted to the intended result files. Exclude the test list.
 
-For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
+For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
 
 ## GitHub Actions
 

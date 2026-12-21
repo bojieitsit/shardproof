@@ -16,6 +16,7 @@ class PlaywrightReport:
     shard: tuple[int, int] | None
     cases: dict[str, str]
     attempts: int
+    shard_hint: str | None = None
 
 
 def _objects(value: object) -> list[dict]:
@@ -114,6 +115,18 @@ def _shard(config: dict) -> tuple[int, int] | None:
     raise ValueError("Invalid Playwright shard")
 
 
+def _shard_hint(config: dict) -> str | None:
+    argv = config.get("argv") or []
+    if config["shard"] is None and "--" in argv:
+        for arg in argv[argv.index("--") + 1 :]:
+            if arg == "--shard" or arg.startswith("--shard="):
+                return (
+                    "Playwright received --shard after --. "
+                    "Move --shard before the separator or remove the extra --."
+                )
+    return None
+
+
 def _outcome(case: dict, listing: bool) -> str:
     expected, status = case.get("expectedStatus"), case.get("status")
     if expected not in ("passed", "failed", "skipped"):
@@ -207,7 +220,7 @@ def _read(path: Path, *, listing: bool) -> PlaywrightReport:
         for key in ("expected", "unexpected", "flaky", "skipped")
     ):
         raise ValueError("Playwright stats disagree with test outcomes")
-    return PlaywrightReport(profile, shard, cases, attempts)
+    return PlaywrightReport(profile, shard, cases, attempts, _shard_hint(config))
 
 
 def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
@@ -231,7 +244,9 @@ def read_shard_list(path: Path, profile: tuple) -> tuple[int, int, dict[str, str
     if report.profile != profile:
         raise ValueError(PROFILE_ERROR)
     if report.shard is None:
-        raise ValueError("Generate each job list with --list and --shard")
+        raise ValueError(
+            report.shard_hint or "Generate each job list with --list and --shard"
+        )
     current, total = report.shard
     if total > 10000:
         raise ValueError("Expected at most 10000 Playwright shards")

@@ -135,6 +135,40 @@ def test_playwright_single_job():
     assert len(verify_playwright(PLAN, 1, [CURRENT]).missing) == 2
 
 
+@pytest.mark.parametrize(
+    "argv",
+    [
+        None,
+        ["--list", "--shard=1/2"],
+        ["--list", "--shard", "1/2", "--", "cart.spec.js"],
+        ["--list", "--", "--shards=2", "--shard-timeout", "filter--shard=1/2"],
+    ],
+)
+def test_missing_shard_without_evidence_keeps_generic_error(tmp_path, argv):
+    job = updated(tmp_path, PLAN, argv=argv)
+    result = verify_lists(PLAN, 2, [job, LIST_2])
+    assert result.errors == ["List 1: Generate each job list with --list and --shard"]
+
+
+def test_shard_hint_requires_missing_metadata_and_a_sharded_run(tmp_path):
+    argv = ["test", "--", "private-file", "--shard", "1/2"]
+    job = updated(tmp_path, BASE, argv=argv)
+    assert verify_playwright(PLAN, 1, [job]).status == "passed"
+    result = verify_playwright(PLAN, 2, [job, SECOND])
+    diff = compare_runs(
+        "playwright",
+        [FIRST, SECOND],
+        [job, updated(tmp_path, SECOND)],
+        reports_per_run=2,
+    )
+    for check in (result, diff):
+        assert check.status == "incomplete"
+        assert "--shard after --" in check.errors[0]
+        assert "private-file" not in str(check.errors)
+    numbered = updated(tmp_path, FIRST, argv=argv)
+    assert verify_playwright(PLAN, 2, [numbered, SECOND]).status == "passed"
+
+
 def test_incompatible_playwright_versions(tmp_path):
     alt = updated(tmp_path, BASE, version="1.0")
     assert verify_playwright(PLAN, 1, [alt]).status == "incomplete"

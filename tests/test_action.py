@@ -308,6 +308,20 @@ def test_action_checks_playwright_selection_before_execution(tmp_path):
     assert "cart.spec.js" not in log + summary and "::warning::" not in log
 
 
+def test_action_explains_ignored_playwright_shard_without_printing_argv(tmp_path):
+    job = json.loads((PLAYWRIGHT / "list.json").read_text(encoding="utf-8"))
+    job["config"]["argv"] = ["test", "--list", "--", "--shard=1/2", "private-file"]
+    (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
+    inputs = {
+        **PLAYWRIGHT_LISTS,
+        "playwright-lists": f"job.json\n{PLAYWRIGHT / 'list-2.json'}",
+    }
+    log, summary = run_action(tmp_path, inputs, "incomplete", 2)
+    assert "--shard after --" in log and "remove the extra --" in log
+    assert "| Unselected IDs | unknown |" in summary
+    assert "private-file" not in log + summary and "cart.spec.js" not in log + summary
+
+
 @pytest.mark.parametrize("strict", [False, True])
 def test_action_detects_changed_playwright_selection_at_equal_counts(tmp_path, strict):
     report = json.loads((PLAYWRIGHT / "list-2.json").read_text(encoding="utf-8"))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0b11
+
+- [Explain why Playwright ignored a shard option](docs/playwright.md#when-every-job-lists-the-full-suite) when a job needs a shard number and the JSON shows `--shard` after a standalone `--`. Selection, execution and run comparisons still return `INCOMPLETE` (exit 2). The diagnostic keeps command arguments private.
+
 ## 0.1.0b10
 
 - [Check Playwright selection before running tests](docs/playwright.md#check-selection-before-running-tests) with `shardproof playwright --lists` or the `playwright-lists` action input. Compare one native shard list per scheduled job with a full inventory. Report unscheduled shards, unselected IDs, overlaps and unexpected IDs separately from execution results.

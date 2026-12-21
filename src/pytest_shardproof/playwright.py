@@ -25,7 +25,9 @@ def accept_shard(
         raise ValueError(PROFILE_ERROR)
     current, count = report.shard or (1, 1)
     if count != total:
-        raise ValueError(f"Expected a Playwright shard from a {total}-job run")
+        raise ValueError(
+            report.shard_hint or f"Expected a Playwright shard from a {total}-job run"
+        )
     if current in seen:
         raise ValueError(f"Multiple reports for Playwright shard {current}")
     seen.add(current)

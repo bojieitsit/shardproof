@@ -115,6 +115,43 @@ def test_playwright_list_checks_the_scheduled_jobs(project: Path) -> None:
     assert json.loads(detail.read_text(encoding="utf-8"))["status"] == "passed"
 
 
+def test_playwright_shard_after_separator(project: Path) -> None:
+    plan = Path(__file__).resolve().parents[1] / "examples/playwright/reports/list.json"
+    data = json.loads(plan.read_text(encoding="utf-8"))
+    for i in (1, 2):
+        data["config"]["argv"] = [
+            "test",
+            "--list",
+            "--reporter=json",
+            "--",
+            f"--shard={i}/2",
+            "private-file",
+        ]
+        (project / f"job-{i}.json").write_text(json.dumps(data), encoding="utf-8")
+    run(
+        project,
+        "shardproof",
+        "playwright",
+        "--plan",
+        str(plan),
+        "--shards",
+        "2",
+        "--lists",
+        "job-*.json",
+        "--json",
+        "selection.json",
+        "--summary-only",
+        code=2,
+    )
+    detail = (project / "selection.json").read_text(encoding="utf-8")
+    result = json.loads(detail)
+    assert result["status"] == "incomplete"
+    assert result["unique"] is result["duplicates"] is result["unselected"] is None
+    assert len(result["errors"]) == 2
+    assert all("--shard after --" in error for error in result["errors"])
+    assert "private-file" not in detail
+
+
 def test_diff_two_green_single_job_runs(project: Path) -> None:
     source = project / "test_cart.py"
     source.write_text(

@@ -36,7 +36,7 @@
   <header id="top">
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
-      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b10" aria-label="v0.1.0b10 release notes">v0.1.0b10</a>
+      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b11" aria-label="v0.1.0b11 release notes">v0.1.0b11</a>
       <div class="navlinks">
         <a href="#demo">Demo</a>
         <a href="#examples">Examples</a>
@@ -254,7 +254,7 @@
           <div id="project-hint">If CI sets --project, check each project separately.</div>
         </div>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
-        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
+        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
         <button type="button" id="switch-example" class="guide" hidden></button>
       </div>
       <div class="terminal">
@@ -279,7 +279,7 @@ shardproof-xcode --demo</code></pre>
         <div id="results-cli" class="cli-note" hidden>Use the full test list from <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#check-your-project">xcodebuild -enumerate-tests</a> and one result bundle per job. A .xctestplan file cannot replace plan.json.</div>
         <div id="collection-cli" class="cli-note" hidden>Need collected.txt? Collect the suite once without splitting it. Match both jobs’ revision, environment and shared filters. Keep pytest’s default XML names.<code>python -m pytest --collect-only -q --color=no --disable-warnings &gt; collected.txt</code></div>
         <div id="junit-cli" class="cli-note" hidden>XML alone cannot reveal tests missing from every job. <a href="#install" data-check="pytest">Compare with a pytest collection</a> to check for missing tests too.</div>
-        <div id="selection-cli" class="cli-note" hidden>Save the checker next to node_modules in a trusted Playwright project. Run in Bash or zsh with Python 3.9+. Discovery loads project code. Match your CI filters and environment. <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#github-actions">Use GitHub Actions</a>.</div>
+        <div id="selection-cli" class="cli-note" hidden>Save the checker next to node_modules in a trusted Playwright project. Run in Bash or zsh with Python 3.9+. Discovery loads project code. Match your CI filters and environment. <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#when-every-job-lists-the-full-suite">Every job lists the full suite?</a> <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#github-actions">Use GitHub Actions</a>.</div>
         <div id="playwright-cli" class="cli-note" hidden>Save the full Playwright Test list before sharding.<code>npx playwright test --list --reporter=json &gt; list.json</code>Use --reporter=json on each shard and save the reports as first.json and second.json. Only one job? <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Compare two Playwright runs</a>.</div>
         <div id="diff-cli" class="cli-note" hidden>You can also compare <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#compare-xcode-results">Xcode results</a> or <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Playwright JSON reports</a>. Review renames and filter changes before enabling --strict.</div>
         <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md">Playwright setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md">Compare two runs</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
