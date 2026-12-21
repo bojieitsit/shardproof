@@ -1,4 +1,4 @@
-# Check a CI split with a coding agent
+# Compare runs or check a CI split with a coding agent
 
 Ask your agent to verify a test split before changing the workflow. Give it the full plan, the planned number of jobs and the reports from one run. You can try this with the public examples below without granting access to a CI account.
 
@@ -17,6 +17,16 @@ $skill-installer install https://github.com/bojieitsit/shardproof/tree/main/.age
 For a project-only install, copy the entire [skill directory](../.agents/skills/shardproof) from a checkout you trust into `.agents/skills/shardproof` at the target project's root. Include the `references` and `agents` subdirectories. If the skill does not appear, start a new session in that project. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
 
 For another client that supports [Agent Skills](https://agentskills.io/specification), use its skill directory and invocation syntax. The root [AGENTS.md](../AGENTS.md) is for contributors changing Shardproof itself. Leave it in this repository.
+
+## Compare two runs
+
+With the beta 7 package installed, try this from the repository root.
+
+```text
+Use $shardproof to compare examples/diff/base.xml with examples/diff/current.xml. Both have three passes. Which test disappeared and which became skipped? Do not edit the reports.
+```
+
+Expect one missing ID, one new skip and two additions. For your own reports, specify the revision, environment and expected report count on each side. [Read the comparison guide](diff.md) for what the result can establish.
 
 ## Review an Xcode test plan change
 

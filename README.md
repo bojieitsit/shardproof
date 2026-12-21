@@ -1,13 +1,16 @@
 <h1><img src="docs/brand/mark.svg" width="36" height="36" align="absmiddle" alt=""> Shardproof</h1>
 
-**Make sure every test runs. Exactly once.**
+**Catch tests that silently disappear from CI.**
 
-Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardproof compares the planned test IDs with the attempts recorded across all jobs and shows you the missing ID and the overlapping shards.
+Your pull request adds two tests and drops the refund test. CI stays green and the total goes up. Shardproof can [compare the two runs](#compare-two-runs) even if you have just one job.
+
+If you split tests across jobs, Shardproof also checks each planned test ID against the recorded attempts. Two jobs with 50 passes each can still cover only 99 of the 100 tests.
 
 **[Try the interactive demo](https://bojieitsit.github.io/shardproof/#demo)** to create an overlap, fix the split or see what happens when a report goes missing.
 
 | Test runner or report | Get started |
 | --- | --- |
+| **Two CI runs** · one or more jobs | [Find missing and newly skipped tests](docs/diff.md) with JUnit XML or Xcode results |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-xcode.pyz) |
 | **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/) · [DESC example](#desc-example) |
 | **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
@@ -15,6 +18,20 @@ Two CI jobs each report 50 passes. Test 50 ran twice. Test 100 never ran. Shardp
 **[Beta 6](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b6)** · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Xcode guide](docs/xcode.md) · [SymPy example](#sympy-example) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md)
 
 Find [Shardproof for Xcode on GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode) or [try it on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results. No Mac or app checkout required for the demo.
+
+## Compare two runs
+
+Try the **beta 7 preview** from this checkout with Python 3.9+. The standalone checker works offline with the standard library.
+
+```bash
+python3 -IS scripts/build_diff.py
+python3 -IS dist/shardproof-diff.pyz junit \
+  --base examples/diff/base.xml --current examples/diff/current.xml
+```
+
+Both reports show three passes. The second report adds two IDs, loses `testRefund` and marks `testTax` as skipped. Check for intentional changes and renames before enabling `--strict`.
+
+With the Python package installed from this checkout, use `shardproof diff junit --base main.xml --current pr.xml` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult`. [See the examples and limits](docs/diff.md), including exported Xcode JSON and multiple reports per run.
 
 ## Xcode
 
@@ -165,7 +182,7 @@ Duplicate:
 
 ## Check a suite
 
-Use Shardproof when **separate pytest invocations** should cover one suite exactly once. Keep your existing splitter. If you only run `pytest -n auto` in a single job, you probably don't need this.
+Use this distribution check when **separate pytest invocations** should cover one suite exactly once. Keep your existing splitter. For one job such as `pytest -n auto`, [compare JUnit reports between runs](#compare-two-runs).
 
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split, included in the `parallel` extra.
 

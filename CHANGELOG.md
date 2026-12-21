@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0b7
+
+- [Compare two runs](docs/diff.md) with `shardproof diff junit` or `shardproof diff xcode`. One report per run is enough. Find IDs missing from the current reports, new skips and additions even when the total increases.
+- Build `shardproof-diff.pyz` with Python 3.9+ for offline comparisons without pytest. Use `--summary-only` for shared logs, `--markdown` for counts and `--json` for private details in `shardproof.diff.v1`.
+
 ## 0.1.0b6
 
 - [Compare two Xcode test plans](docs/xcode.md#compare-test-plans) before building an app. Removed method selectors warn by default and fail with `--strict`, even when the new plan is longer. Incomparable plans return 2 with unknown counts. Detailed reports use `shardproof.xcode.plan.v1`.

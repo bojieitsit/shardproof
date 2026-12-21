@@ -14,6 +14,7 @@ from .artifacts import (
     write_json,
 )
 from .demo import demo
+from .diff import configure_diff
 from .junit import configure_junit
 from .output import prepare_summaries, publish_summary, summary_options
 from .verify import verify
@@ -82,7 +83,7 @@ def check(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof",
-        description="Check test distribution across pytest, Xcode or JUnit XML reports.",
+        description="Compare test runs or check test distribution across CI jobs.",
     )
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -120,6 +121,11 @@ def main() -> int:
     )
     summary_options(run)
     run.set_defaults(func=check)
+    configure_diff(
+        sub.add_parser(
+            "diff", help="Find missing and newly skipped tests between two runs."
+        )
+    )
     junit = sub.add_parser(
         "junit", help="Find overlap in JUnit XML and optionally check a pytest plan."
     )

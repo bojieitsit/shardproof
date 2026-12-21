@@ -1,5 +1,7 @@
 # Check XCTest and Swift Testing jobs
 
+To see which tests disappeared between two builds, [compare their result bundles or exported JSON](diff.md#compare-xcode-results).
+
 Use Shardproof when separate `xcodebuild` jobs should cover one test plan exactly once. Keep your existing splitter. Shardproof compares the enabled test functions in a full enumeration with the functions recorded in each job's result bundle. It runs locally and requires no app dependency, test observer or signing change.
 
 ## Install on macOS

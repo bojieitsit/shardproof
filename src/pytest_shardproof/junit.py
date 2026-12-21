@@ -37,7 +37,9 @@ def reported_outcome(attributes: dict[str, str]) -> str:
     return "error" if status == "error" else "unknown"
 
 
-def read_cases(path: Path) -> tuple[list[tuple[Case, str]], bool]:
+def read_cases(
+    path: Path, *, reject_collection_errors: bool = False
+) -> tuple[list[tuple[Case, str]], bool]:
     suites = []
     cases = []
     count_warning = False
@@ -69,6 +71,12 @@ def read_cases(path: Path) -> tuple[list[tuple[Case, str]], bool]:
             outcome = None
         else:
             if current is not None and tag in RESULTS:
+                if (
+                    reject_collection_errors
+                    and tag == "error"
+                    and attributes.get("message") == "collection failure"
+                ):
+                    raise ValueError("Possible pytest collection failure")
                 if outcome not in (None, RESULTS[tag]):
                     raise ValueError("Conflicting testcase outcomes")
                 outcome = RESULTS[tag]
@@ -81,7 +89,14 @@ def read_cases(path: Path) -> tuple[list[tuple[Case, str]], bool]:
             return
         if tag.rsplit("}", 1)[-1] == "testcase":
             key = (current["classname"], current["name"])
-            cases.append((key, outcome or reported_outcome(current)))
+            result = outcome or reported_outcome(current)
+            if (
+                reject_collection_errors
+                and result == "error"
+                and (not key[0].strip() or key == ("pytest", "internal"))
+            ):
+                raise ValueError("Possible pytest collection or internal error")
+            cases.append((key, result))
             current = None
         else:
             _, start_index, declared = suites.pop()

@@ -130,6 +130,35 @@ def verify(
             raise SystemExit(f"Unexpected {key} for {first} + {second} ({extension})")
 
 
+def verify_diff(work: Path, extension: str) -> None:
+    output = f"diff-{extension}.json"
+    check = subprocess.run(
+        [
+            *PYTHON,
+            "dist/shardproof-diff.pyz",
+            "xcode",
+            "--base",
+            f"shipping.{extension}",
+            "--current",
+            f"drift.{extension}",
+            "--strict",
+            "--json",
+            output,
+        ],
+        cwd=work,
+        check=False,
+    )
+    if check.returncode != 1:
+        raise SystemExit(f"Expected a mismatch for the {extension} comparison")
+    result = json.loads((work / output).read_text(encoding="utf-8"))
+    if (
+        result["missing"] != [CHECKOUT.missing]
+        or result["added"] != [CHECKOUT.duplicate]
+        or result["newly_skipped"] != []
+    ):
+        raise SystemExit(f"Unexpected changes in the {extension} comparison")
+
+
 def run_simulator(work: Path, sample: Sample) -> None:
     subprocess.run(["xcodebuild", "-version"], check=True)
     subprocess.run(["xcrun", "xcresulttool", "version"], check=True)
@@ -235,6 +264,10 @@ def check(work: Path, sample: Sample, replay: bool) -> None:
         for extension in formats:
             verify(work, sample, plan, extension, overlap=False)
             verify(work, sample, plan, extension, overlap=True)
+    if sample == CHECKOUT:
+        subprocess.run([*PYTHON, ROOT / "scripts/build_diff.py"], cwd=work, check=True)
+        for extension in formats:
+            verify_diff(work, extension)
     print("Check passed. Shardproof caught the expected missing and duplicate IDs.")
 
 

@@ -92,7 +92,7 @@ def report_paths(
     for pattern in patterns:
         matches = (
             [pattern]
-            if Path(pattern).is_file()
+            if Path(pattern).exists()
             else sorted(glob.glob(pattern, recursive=recursive))
         )
         if not matches:

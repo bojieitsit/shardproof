@@ -181,10 +181,7 @@ def _distinct_argument_groups(case: dict, children: list[dict]) -> bool:
     return True
 
 
-def _cases(data: dict, plan: str) -> list[tuple[str, str]]:
-    root = _one(data, "testNodes")
-    if root.get("nodeType") != "Test Plan" or root.get("name") != plan:
-        raise ValueError("Result does not match the enumerated test plan")
+def _cases(root: dict) -> list[tuple[str, str]]:
     cases = []
     stack = [(root, None, False)]
     while stack:
@@ -230,6 +227,15 @@ def _cases(data: dict, plan: str) -> list[tuple[str, str]]:
     return cases
 
 
+def read_result(path: Path) -> tuple[tuple, list[tuple[str, str]]]:
+    data = _read(path)
+    profile = _profile(data)
+    root = _one(data, "testNodes")
+    if root.get("nodeType") != "Test Plan":
+        raise ValueError("Result does not match the enumerated test plan")
+    return (_text(root, "name"), *profile), _cases(root)
+
+
 def verify_xcode(plan: Path, shards: int, results: list[Path]) -> Summary:
     if not 1 <= shards <= 10000:
         raise ValueError("Expected 1 to 10000 shards")
@@ -249,11 +255,11 @@ def verify_xcode(plan: Path, shards: int, results: list[Path]) -> Summary:
             if identity in files:
                 raise ValueError("The same result was supplied more than once")
             files.add(identity)
-            data = _read(path)
-            current = _profile(data)
+            (result_plan, *current), cases = read_result(path)
             if profile is not None and current != profile:
                 raise ValueError("Different test configuration or destination")
-            cases = _cases(data, name)
+            if result_plan != name:
+                raise ValueError("Result does not match the enumerated test plan")
         except OSError:
             errors.append(f"Shard {index}: cannot read result")
             continue

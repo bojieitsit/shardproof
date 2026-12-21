@@ -72,6 +72,37 @@ def run(project: Path, *args: str, code: int = 0) -> None:
     assert result.returncode == code, f"{args}\n{result.stdout}"
 
 
+def test_diff_two_green_single_job_runs(project: Path) -> None:
+    source = project / "test_cart.py"
+    source.write_text(
+        "def test_pay(): pass\ndef test_refund(): pass\n", encoding="utf-8"
+    )
+    run(project, "pytest", "-q", "--junitxml=base.xml")
+    source.write_text(
+        "import pytest\n@pytest.mark.skip(reason='offline')\ndef test_pay(): pass\n"
+        "def test_search(): pass\ndef test_sort(): pass\n",
+        encoding="utf-8",
+    )
+    run(project, "pytest", "-q", "--junitxml=current.xml")
+    run(
+        project,
+        "shardproof",
+        "diff",
+        "junit",
+        "--base=base.xml",
+        "--current=current.xml",
+        "--json=diff.json",
+        "--strict",
+        code=1,
+    )
+    result = json.loads((project / "diff.json").read_text(encoding="utf-8"))
+    assert result["status"] == "mismatch"
+    assert result["base_unique"] == 2 and result["current_unique"] == 3
+    assert result["missing"] == [{"classname": "test_cart", "name": "test_refund"}]
+    assert result["newly_skipped"] == [{"classname": "test_cart", "name": "test_pay"}]
+    assert [item["name"] for item in result["added"]] == ["test_search", "test_sort"]
+
+
 def collect(project: Path, source: str = CASES, shards: int = 2) -> None:
     (project / "test_cases.py").write_text(source, encoding="utf-8")
     run(project, "shardproof", "collect", "--output=plan.json", f"--shards={shards}")

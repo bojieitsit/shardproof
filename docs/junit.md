@@ -1,5 +1,7 @@
 # Check test distribution across JUnit XML reports
 
+To compare a pull request with a previous run, use [`shardproof diff junit`](diff.md). The checks below use reports from a single run.
+
 If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. Add an [independent pytest collection](#check-a-pytest-collection) to find tests missing from every report. Both checks run offline and require no Shardproof plugin in the test jobs.
 
 ## Check your reports

@@ -1,6 +1,6 @@
 # Shardproof for pytest
 
-`pytest-shardproof` provides the Shardproof command and pytest plugin. It catches missing and duplicate tests across independent pytest jobs. Two green jobs with 50 passes each can still cover just 99 of the 100 tests you planned.
+`pytest-shardproof` provides the Shardproof command and pytest plugin. Compare two CI runs for missing and newly skipped tests, even with a single job. For suites split across jobs, check that each planned ID appears exactly once.
 
 For XCTest and Swift Testing, `shardproof xcode --demo` replays a local SnapKit experiment. The [Xcode guide](https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md) also covers standalone installation on macOS and a GitHub Action.
 
@@ -11,13 +11,24 @@ To [review a test plan change](https://github.com/bojieitsit/shardproof/blob/v0.
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b6
+python -m pip install pytest-shardproof==0.1.0b7
 shardproof demo
 ```
 
 The demo runs real tests in a temporary directory. It deliberately overlaps two groups and shows which test ran twice and which one never ran. The demo exits successfully when it catches the expected mistake.
 
 In a [local experiment with two SymPy test files](https://github.com/bojieitsit/shardproof#sympy-example), reversing the file order in one job left both jobs green. Shardproof found 154 unique test IDs in 155 results.
+
+## Compare two runs
+
+Keep a report from a full run on the base revision. Run the same suite on the current revision with the same environment, reporter and filters. Choose the command for your reports.
+
+```bash
+shardproof diff junit --base main.xml --current pr.xml
+shardproof diff xcode --base main.xcresult --current pr.xcresult
+```
+
+Review disappearances for renames and planned removals. The [comparison guide](https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md) covers multiple reports, exported Xcode JSON and strict mode. The comparison works on existing files without a plugin in the test jobs.
 
 ## Already have JUnit XML?
 
@@ -44,7 +55,7 @@ The final step can identify missing node IDs from standard pytest XML. If you al
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b6"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b7"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

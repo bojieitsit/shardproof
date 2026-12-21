@@ -70,6 +70,15 @@ python3 -IS shardproof-junit.pyz --reports 'reports/*.xml' --shards 53 \
 
 To check the fix independently, count each exact `(classname, name)` pair in the PR XML and look up every pair from the baseline JSON's `duplicates` array. Use the actual rows. Two reports in each run had suite counters that differed from their row counts. Without an independent inventory, tests absent from every report remain unknown.
 
+To [compare the two runs](diff.md), keep the 53 XML files from each run in separate directories. We checked the archived files and counted the rows independently before allowing the four counter discrepancies.
+
+```bash
+shardproof diff junit --base 'baseline/*.xml' --current 'pr/*.xml' \
+  --reports-per-run 53 --allow-count-mismatch --summary-only
+```
+
+The comparison reports 35 missing IDs, 64 additions and zero new skips. These runs came from different revisions. Review the changes before treating any missing ID as a regression.
+
 ## PDFAlgoPro
 
 [This Xcode run](https://github.com/Algorythmos-AI/pdf-algo-pro/actions/runs/49746458316) includes an independent inventory and four result exports. The project already [checks its own distribution](https://github.com/Algorythmos-AI/pdf-algo-pro/blob/a3e9b772a475319603a890aff1086aa42656cd33/.github/workflows/ci.yml#L751-L770).

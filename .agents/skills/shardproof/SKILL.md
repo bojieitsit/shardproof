@@ -1,11 +1,11 @@
 ---
 name: shardproof
-description: Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Review removed method selectors in Xcode test plans. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
+description: Compare two JUnit or Xcode runs for missing and newly skipped tests, even in a single job. Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Review removed method selectors in Xcode test plans. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
 ---
 
-# Check a test split
+# Compare test runs or check a test split
 
-Determine whether each planned ID has exactly one recorded attempt. Report test outcomes separately. Equal pass counts can hide a missing test and a duplicate.
+For two revisions, compare the reported IDs and skip transitions. For a single split run, determine whether each planned ID has exactly one recorded attempt. Report test outcomes separately.
 
 ## Choose the evidence
 
@@ -17,6 +17,8 @@ Determine whether each planned ID has exactly one recorded attempt. Report test 
 ## Verify
 
 Adapt one example to the actual paths and number of jobs. Capture the checker exit code even on failure. The examples use a POSIX shell and a new directory so an earlier success cannot be mistaken for this result.
+
+**Two runs.** With Shardproof 0.1.0b7 or later, use `shardproof diff junit --base main.xml --current pr.xml --summary-only --strict` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult --summary-only --strict`. Verify that each side contains a complete, comparable run with the same suite, filters and environment. For multiple reports, set `--reports-per-run` from the planned job count. Read `shardproof.diff.v1` from a private `--json` file. Review `missing`, `added` and `newly_skipped` for renames and intentional changes. A missing ID only establishes absence from the current reports. On exit 2, recover comparable inputs before drawing conclusions.
 
 **Xcode plan changes.** With 0.1.0b6 or later, run `shardproof-xcode --compare-plans base.xctestplan current.xctestplan --strict --summary-only` on separate, trusted snapshots. The order matters. Use a private `--json` file for exact selectors. In `shardproof.xcode.plan.v1`, review `removed` and `added` for renames and intentional changes. Incomplete comparisons return 2 with null counts. This check compares explicit selections only. Never infer execution from plan changes.
 

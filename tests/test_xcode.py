@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from pytest_shardproof.output import prepare_summaries
-from pytest_shardproof.xcode import verify_xcode
+from pytest_shardproof.xcode import read_result, verify_xcode
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 EXPORTS = EXAMPLES / "ios" / "exports"
@@ -65,6 +65,44 @@ def test_xctest_and_parameterized_swift_testing_count_once(tmp_path: Path) -> No
     assert summary["status"] == "passed"
     assert summary["expected"] == summary["recorded"] == summary["unique"] == 4
     assert summary["outcomes"] == {"passed": 4}
+
+
+def test_read_result_preserves_plan_profile_and_function_ids() -> None:
+    profile, cases = read_result(SHIPPING)
+    assert profile == (
+        "Checkout",
+        "Test Scheme Action",
+        "1",
+        "arm64",
+        "iPhone 18 Pro",
+        "27.2",
+        "24B8117",
+        "iOS Simulator",
+    )
+    assert sorted(cases) == [
+        ("CheckoutTests/ShippingTests/paidShipping(cents:)", "passed"),
+        ("CheckoutTests/ShippingTests/threshold()", "passed"),
+    ]
+
+
+def test_read_result_requires_a_named_plan(tmp_path: Path) -> None:
+    data = read(CART)
+    del data["testNodes"][0]["name"]
+    path = tmp_path / "unnamed.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="name"):
+        read_result(path)
+
+
+def test_first_result_must_match_the_enumeration(tmp_path: Path) -> None:
+    data = read(CART)
+    data["testNodes"][0]["name"] = "OtherPlan"
+    path = tmp_path / "other.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    profile, _ = read_result(path)
+    assert profile[0] == "OtherPlan"
+    output = run(tmp_path, path, SHIPPING, code=2)
+    assert "Shard 1: Result does not match the enumerated test plan" in output
 
 
 def tree_plan(directory: Path, target: dict) -> Path:

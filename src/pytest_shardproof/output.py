@@ -11,6 +11,10 @@ from .render import MARKDOWN_FOOTER, XCODE_MARKDOWN_FOOTER, markdown, terminal
 from .verify import Summary
 
 SUMMARY_FORMAT = "shardproof.summary.v1"
+DIFF_FORMAT = "shardproof.diff.v1"
+DIFF_FOOTER = (
+    "Compare complete runs of the same suite. Review renames and filter changes."
+)
 PLAN_FORMAT = "shardproof.xcode.plan.v1"
 PLAN_FOOTER = (
     "Plan selections describe what Xcode should run. Check results to verify execution."
@@ -56,6 +60,7 @@ def prepare_summaries(
                 previous = None
             owned = isinstance(previous, dict) and previous.get("format") in (
                 SUMMARY_FORMAT,
+                DIFF_FORMAT,
                 PLAN_FORMAT,
                 JUNIT_FORMAT,
                 JUNIT_PYTEST_FORMAT,
@@ -65,6 +70,10 @@ def prepare_summaries(
             owned = text.startswith(
                 "## Shardproof\n\n**Distribution: "
             ) and text.endswith((MARKDOWN_FOOTER + "\n", XCODE_MARKDOWN_FOOTER + "\n"))
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**Test run diff: ")
+                and text.endswith(DIFF_FOOTER + "\n")
+            )
             owned = owned or (
                 text.startswith("## Shardproof\n\n**Xcode plan: ")
                 and text.endswith(PLAN_FOOTER + "\n")

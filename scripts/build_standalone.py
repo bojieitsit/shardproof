@@ -16,6 +16,8 @@ def build(output: Path, runner: str) -> None:
         modules += ("xcode_plan",)
     if runner == "junit":
         modules += ("junit_plan",)
+    if runner == "diff":
+        modules += ("junit", "junit_plan", "xcode", "xcode_plan")
     for module in modules:
         name = f"pytest_shardproof/{module}.py"
         files[name] = (ROOT / "src" / name).read_bytes()
