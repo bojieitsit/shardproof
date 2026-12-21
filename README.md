@@ -36,17 +36,17 @@ With [pytest-shardproof 0.1.0b9](https://pypi.org/project/pytest-shardproof/0.1.
 
 ### Compare a pull request
 
-The **GitHub Action** reads two reports already on the runner and adds a counts-only table to the job summary. The example pins the comparison implementation included in beta 8.
+The **GitHub Action** reads two reports already on the runner and adds a counts-only table to the job summary. The example pins the comparison implementation included in beta 9.
 
 ```yaml
-- uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+- uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     compare: junit
     base-reports: base/tests.xml
     current-reports: current/tests.xml
 ```
 
-For XCTest and Swift Testing, set `compare: xcode` and supply result bundles or exported JSON. [Copy a full pull request workflow](docs/github-actions-diff.md) that runs both revisions and keeps the original test failures visible.
+For Playwright Test, set `compare: playwright` and supply JSON reports. For XCTest and Swift Testing, set `compare: xcode` and supply result bundles or exported JSON. [Copy a full pull request workflow](docs/github-actions-diff.md) that runs both revisions and keeps the original test failures visible.
 
 ## Playwright
 

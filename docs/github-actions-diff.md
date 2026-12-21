@@ -2,7 +2,7 @@
 
 Find missing and newly skipped tests when CI still passes. The comparison works with one file per revision or a fixed set of files from each run. It reads local reports and writes a job summary. It needs Bash and Python 3.9+ on the runner. No pip install, service account or write permission is required for the comparison.
 
-These examples pin the [comparison implementation](https://github.com/bojieitsit/shardproof/tree/abf14b37852707e308aff112a6dfd93be6d6311f). JUnit and Xcode comparisons require `v0.1.0b8` or later. Playwright requires `v0.1.0b9` or later. You can also [compare reports locally](diff.md). The separate Xcode Marketplace action has its own release schedule.
+These examples pin the [comparison implementation](https://github.com/bojieitsit/shardproof/tree/055f9361da2396e47eeb865784fb0a84b432ef6f). JUnit and Xcode comparisons require `v0.1.0b8` or later. Playwright requires `v0.1.0b9` or later. You can also [compare reports locally](diff.md). The separate Xcode Marketplace action has its own release schedule.
 
 ## Already have reports?
 
@@ -11,7 +11,7 @@ Download the reports into separate directories in the comparison job. Use the sa
 ```yaml
 - name: Check for missing tests
   id: diff
-  uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+  uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     compare: junit
     base-reports: base/tests.xml
@@ -66,7 +66,7 @@ jobs:
         with:
           name: current-${{ github.run_attempt }}
           path: current
-      - uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+      - uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
         with:
           compare: junit
           base-reports: base/tests.xml
@@ -82,7 +82,7 @@ Artifact names include [the workflow attempt](https://docs.github.com/en/actions
 Download one complete Playwright Test JSON report per revision. Use the same project selection and version in both runs.
 
 ```yaml
-- uses: bojieitsit/shardproof@v0.1.0b9
+- uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     compare: playwright
     base-reports: base/tests.json
@@ -96,7 +96,7 @@ For multiple native shards per run, use `reports-per-run` and list one path per 
 On macOS, supply a separate `.xcresult` bundle for each revision. For a Linux comparison, export the results on each Mac with `xcrun xcresulttool get test-results tests --path Run.xcresult > tests.json`. Upload each JSON file from its original job, then use the same download steps as above.
 
 ```yaml
-- uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+- uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     compare: xcode
     base-reports: base/tests.json
@@ -110,7 +110,7 @@ Match the plan, configuration and destination profile. Parameterized Swift Testi
 Set `reports-per-run` from the planned number of files on each side. The default is one. Supply one literal path per line. Spaces are supported. Glob patterns are not expanded.
 
 ```yaml
-- uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+- uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     compare: junit
     reports-per-run: 2

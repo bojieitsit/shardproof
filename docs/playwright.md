@@ -51,7 +51,7 @@ After downloading the list and the two reports onto one runner, provide one lite
 
 ```yaml
 - name: Verify the Playwright split
-  uses: bojieitsit/shardproof@v0.1.0b9
+  uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
   with:
     playwright-plan: plan/list.json
     shards: 2

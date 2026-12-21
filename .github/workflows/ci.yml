@@ -118,7 +118,7 @@ jobs:
           name: current-${{ github.run_attempt }}
           path: current
       - name: Review missing and newly skipped tests
-        uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+        uses: bojieitsit/shardproof@055f9361da2396e47eeb865784fb0a84b432ef6f
         with:
           compare: junit
           base-reports: base/tests.xml
