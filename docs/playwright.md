@@ -28,6 +28,8 @@ The checked-in JSON files are reduced exports from Playwright Test 1.66.1. To ge
 
 ## Check selection before running tests
 
+To try your own split, [build a local command](https://bojieitsit.github.io/shardproof/#playwright) with the shard fractions from CI. If each job selects a single project, enter that project name and repeat for each project. The command uses Bash or zsh and the Playwright binary in `node_modules/.bin`.
+
 Use `--lists` (alias `--list`) or the [`playwright-lists` action input](#github-actions) with Shardproof 0.1.0b10 or later. From the repository root, replay the two job lists offline with Python 3.9+.
 
 ```bash
@@ -44,7 +46,7 @@ To check your own matrix, keep `checker` set and change into a trusted Playwrigh
 
 ```bash
 out=$(mktemp -d) || exit 2
-unset PLAYWRIGHT_JSON_ONLY_FAILURES
+unset PLAYWRIGHT_JSON_ONLY_FAILURES PLAYWRIGHT_JSON_OUTPUT_FILE
 PLAYWRIGHT_JSON_OUTPUT_NAME="$out/full.json" npx playwright test --list --reporter=json >/dev/null || exit 2
 for part in 1/2 2/2; do
   PLAYWRIGHT_JSON_OUTPUT_NAME="$out/job-${part%/*}.json" \
@@ -70,7 +72,7 @@ From your Playwright project, save the [test list](https://playwright.dev/docs/t
 
 ```bash
 out=$(mktemp -d) || exit 2
-unset PLAYWRIGHT_JSON_ONLY_FAILURES
+unset PLAYWRIGHT_JSON_ONLY_FAILURES PLAYWRIGHT_JSON_OUTPUT_FILE
 PLAYWRIGHT_JSON_OUTPUT_NAME="$out/list.json" npx playwright test --list --reporter=json >/dev/null || exit 2
 PLAYWRIGHT_JSON_OUTPUT_NAME="$out/first.json" npx playwright test --shard=1/2 --reporter=json
 PLAYWRIGHT_JSON_OUTPUT_NAME="$out/second.json" npx playwright test --shard=2/2 --reporter=json

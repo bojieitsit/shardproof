@@ -149,6 +149,46 @@ async function loadPlayground() {
   }
 }
 
+function shardSchedule(value) {
+  const parts = value.trim().split(/\s+/)
+  let total
+  for (const part of parts) {
+    const [index, count] = part.split("/").map(Number)
+    if (!/^[1-9]\d*\/[1-9]\d*$/.test(part)) {
+      return {error: "Use spaces between fractions, like 1/2 2/2."}
+    }
+    if (count > 10000) return {error: "Playwright checks support up to 10,000 shards."}
+    if (index > count) return {error: "The shard number cannot exceed the total."}
+    if (total && total !== count) return {error: "Use the same shard total for every job."}
+    total = count
+  }
+  if (new Set(parts).size !== parts.length) return {error: "Each shard number must be unique."}
+  return {parts, total}
+}
+
+function listCommands(parts, project) {
+  const filter = project ? ` --project='${project}'` : ""
+  const jobs = parts.map((part, i) => `  list_tests job-${i + 1} --shard=${part}`)
+  return `(
+  out=$(mktemp -d) || exit 2
+  trap 'rm -r -- "$out"' EXIT
+  unset PLAYWRIGHT_JSON_ONLY_FAILURES
+  unset PLAYWRIGHT_JSON_OUTPUT_FILE
+  list_tests() {
+    file=$1
+    shift
+    PLAYWRIGHT_JSON_OUTPUT_NAME="$out/$file.json" \\
+      ./node_modules/.bin/playwright test --list \\
+      --reporter=json${filter} "$@" >/dev/null || exit 2
+  }
+  list_tests full
+${jobs.join("\n")}
+  python3 -IS shardproof-playwright.pyz \\
+    --plan "$out/full.json" --shards ${parts.length} \\
+    --lists "$out/job-*.json" --strict --summary-only
+)`
+}
+
 function setupInstall() {
   const commands = select("#commands")
   const copy = select("#copy-code")
@@ -157,6 +197,11 @@ function setupInstall() {
   const detail = select("#install-detail")
   const download = select("#download")
   const switchExample = select("#switch-example")
+  const matrix = select("#matrix")
+  const fractions = select("#fractions")
+  const project = select("#project")
+  const sample = select("#sample-split")
+  const example = "1/9 2/9 3/9"
   const release = select(".version").textContent
   const checks = {xcode: "results", pytest: "collection"}
   const reports = "  --shards 2 \\\n  --reports first.xml second.xml"
@@ -187,6 +232,11 @@ function setupInstall() {
       "Find duplicates with Python 3.9+. Download the checker and replace first.xml and second.xml with paths to two reports from the same run.",
       "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
     ],
+    selection: [
+      "",
+      "Enter your CI jobs’ --shard values. Use Playwright’s --list to check which tests they select before launching a browser.",
+      "Playwright selection guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#check-selection-before-running-tests", "shardproof-playwright.pyz"
+    ],
     playwright: [
       "python3 -IS shardproof-playwright.pyz \\\n  --plan list.json \\\n  --reports first.json second.json \\\n  --shards 2",
       "Find missing and duplicate Playwright tests with Python 3.9+. Download the checker and compare the full test list with one JSON report per shard.",
@@ -211,14 +261,36 @@ function setupInstall() {
   }
   let environment = "xcode"
   let ownFiles = false
+  let stage = "selection"
+  function updateSelection() {
+    clearFeedback()
+    const {parts, total, error} = shardSchedule(fractions.value)
+    const name = project.value.trim()
+    const invalid = /[^a-zA-Z0-9._ -]/.test(name)
+    fractions.setAttribute("aria-invalid", String(Boolean(error)))
+    project.setAttribute("aria-invalid", String(invalid))
+    select("#project-error").textContent = invalid ? "Use letters A–Z, digits, spaces, dots, underscores or hyphens." : ""
+    const status = select("#schedule")
+    status.textContent = error || `${parts.length} of ${total} ${total === 1 ? "shard" : "shards"} scheduled.`
+    status.classList.toggle("warning", Boolean(error) || parts.length < total)
+    sample.textContent = fractions.value.trim() === example ? "Use 1/3 2/3 3/3" : "Try " + example
+    copy.disabled = Boolean(error) || invalid
+    commands.textContent = copy.disabled ? "" : listCommands(parts, name)
+  }
   function show(env, useFiles) {
     environment = env
     ownFiles = useFiles
     clearFeedback()
-    const choice = ownFiles && checks[env] ? checks[env] : env
+    const isPlaywright = env === "playwright"
+    const choice = isPlaywright ? stage : (ownFiles && checks[env]) || env
     const [code, text, label, url, archive] = choices[choice]
     for (const item of all("[data-env]")) item.setAttribute("aria-pressed", String(item.dataset.env === env))
+    select("#timing").hidden = !isPlaywright
+    for (const item of all("[data-stage]")) item.setAttribute("aria-pressed", String(item.dataset.stage === stage))
+    matrix.hidden = choice !== "selection"
+    copy.disabled = false
     commands.textContent = code
+    if (!matrix.hidden) updateSelection()
     commands.parentElement.scrollLeft = 0
     detail.textContent = text
     guide.replaceChildren(label, icon("external"))
@@ -231,16 +303,42 @@ function setupInstall() {
     switchExample.hidden = !checks[env]
     switchExample.textContent = ownFiles ? "Try a sample" : "Check your own reports"
     for (const note of all(".cli-note")) note.hidden = note.id !== choice + "-cli"
-    select("#start-title").textContent = env === "actions" ? "Check your CI" : "Run it locally"
+    select("#start-title").textContent = isPlaywright ? "Check Playwright" : env === "actions" ? "Check your CI" : "Run it locally"
+  }
+  matrix.addEventListener("input", updateSelection)
+  sample.addEventListener("click", () => {
+    fractions.value = fractions.value.trim() === example ? "1/3 2/3 3/3" : example
+    updateSelection()
+  })
+  for (const option of all("[data-stage]")) {
+    option.addEventListener("click", () => {
+      stage = option.dataset.stage
+      show("playwright", ownFiles)
+    })
   }
   for (const option of all("[data-env]")) {
-    option.addEventListener("click", () => show(option.dataset.env, ownFiles))
+    option.addEventListener("click", () => {
+      show(option.dataset.env, ownFiles)
+      if (environment === "playwright") {
+        history.replaceState(null, "", "#playwright")
+        if (select("#timing").getBoundingClientRect().top < 0) select("#install").scrollIntoView()
+      } else if (location.hash === "#playwright") history.replaceState(null, "", "#install")
+    })
   }
   for (const link of all("[data-check]")) {
-    link.addEventListener("click", () => show(link.dataset.check, true))
+    link.addEventListener("click", () => {
+      stage = "selection"
+      show(link.dataset.check, true)
+    })
   }
   switchExample.addEventListener("click", () => show(environment, !ownFiles))
-  show(environment, ownFiles)
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#playwright") {
+      stage = "selection"
+      show("playwright", true)
+    }
+  })
+  show(location.hash === "#playwright" ? "playwright" : environment, ownFiles)
   copy.addEventListener("click", async () => {
     clearFeedback()
     const code = commands.textContent
@@ -250,6 +348,7 @@ function setupInstall() {
       copy.replaceChildren(icon("check"))
       feedback.textContent = "Copied"
     } catch {
+      if (code !== commands.textContent) return
       const range = document.createRange()
       range.selectNodeContents(commands)
       const selection = window.getSelection()

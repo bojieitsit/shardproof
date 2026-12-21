@@ -8,7 +8,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include your OS, Shardproof version and test runner. For Xcode, include the Xcode version and destination. For pytest, include Python, pytest, splitter and worker versions.
+      description: Include your OS, Shardproof version and test runner. For Xcode, include the Xcode version and destination. For pytest, include Python, pytest, splitter and worker versions. For Playwright, include the version, shard fractions and whether you used --list or execution reports.
     validations:
       required: true
   - type: textarea

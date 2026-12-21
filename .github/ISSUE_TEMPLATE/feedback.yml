@@ -13,6 +13,8 @@ body:
         - Xcode with the CLI
         - pytest
         - JUnit XML
+        - Playwright before tests (--list)
+        - Playwright execution reports
         - Other
     validations:
       required: true

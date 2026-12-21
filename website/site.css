@@ -276,7 +276,7 @@ h1 span { color: var(--mint) }
   gap: 24px;
   border-top: 1px solid var(--line);
 }
-.examples a div { display: flex; align-items: center; gap: 16px }
+.examples a div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px }
 .examples h3 { font-size: 1.23rem; letter-spacing: -.03em }
 .examples span { font: 500 .84rem var(--mono); color: var(--muted) }
 .examples p { font-size: 1rem; margin: 0; max-width: none }
@@ -287,12 +287,33 @@ h1 span { color: var(--mint) }
 #download { margin-top: 10px; font-size: .92rem; color: var(--soft); overflow-wrap: anywhere }
 #download:hover { color: var(--mint) }
 #switch-example { font-size: .92rem; margin-top: 12px; min-height: 36px }
+#timing { width: fit-content; margin-top: 20px; grid-template-columns: 1fr 1fr }
+#timing button { min-width: 115px; min-height: 38px }
+#matrix { max-width: 405px; font-size: .9rem }
+#matrix label { display: block; margin: 15px 0 6px; font-weight: 680 }
+#matrix label span { font-weight: 500; color: var(--muted) }
+#matrix input {
+  width: 100%;
+  padding: 10px 12px;
+  font: 500 1rem/1.5 var(--mono);
+  color: var(--text);
+  background: #091019;
+  border: 1px solid #456076;
+  border-radius: 8px;
+}
+#matrix input::placeholder { color: var(--muted) }
+#matrix input[aria-invalid=true] { border-color: var(--coral) }
+#schedule, #project-hint, #project-error:not(:empty) { margin-top: 6px; color: var(--soft) }
+#schedule.warning { color: var(--amber) }
+#matrix #project-error, #fractions[aria-invalid=true] + #schedule { color: var(--coral) }
+#sample-split { color: var(--mint); font-weight: 680; min-height: 34px; text-decoration: underline; text-underline-offset: 4px }
 .terminal { border-radius: 16px; background: #091019; border: 1px solid var(--line) }
 .bar { border-bottom: 1px solid var(--line); padding: 12px 17px; position: relative }
 .options { gap: 2px; flex-wrap: wrap; flex: 1; margin-right: 10px }
 .options button { padding: 6px; flex: 1 0 auto }
 .options [aria-pressed=true] { color: var(--mint); background: #153031 }
 #copy-code { display: grid; place-items: center; flex: none; color: var(--soft); width: 36px; height: 36px; border-radius: 8px }
+#copy-code:disabled { opacity: .4 }
 #copy-result { position: absolute; right: 12px; top: -30px; color: var(--mint); font-size: .85rem }
 pre { margin: 0; padding: 24px 26px; overflow-x: auto; min-height: 136px }
 code { font: 500 .87rem/1.9 var(--mono); color: #dfedf4 }
@@ -308,7 +329,7 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .paths a:hover { background: #183839; border-color: var(--mint) }
   .modes button:hover, .options button:hover, .change:hover, .guide:hover { color: white }
   .tile:enabled:hover { transform: translateY(-3px); border-color: var(--amber); color: var(--amber) }
-  #copy-code:hover { color: var(--mint); background: #192936 }
+  #copy-code:enabled:hover { color: var(--mint); background: #192936 }
 }
 @media (max-width: 1240px) {
   .options button { flex-basis: 21% }
@@ -385,7 +406,7 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   .section p { font-size: .98rem }
   .examples { margin-top: 25px }
   .examples a { grid-template-columns: 1fr auto; padding-block: 22px; gap: 10px }
-  .examples a div { flex-direction: row; align-items: center; gap: 12px }
+  .examples a div { flex-direction: row; align-items: center; gap: 2px 12px }
   .examples p { grid-column: 1/-1; grid-row: 2 }
   .examples svg { grid-column: 2; grid-row: 1 }
   .guide { margin-top: 13px }

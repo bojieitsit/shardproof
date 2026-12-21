@@ -50,7 +50,7 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode, pytest and <a href="#install" data-check="playwright">Playwright</a> jobs. Check <a href="#install" data-check="plans">Xcode test plans</a> or <a href="#install" data-check="junit">JUnit XML reports</a>. Only one CI job? <a href="#install" data-check="diff">Compare two runs</a> to see which tests disappeared.</p>
+        <p>Catch missing and duplicate tests across Xcode, pytest and <a href="#playwright" data-check="playwright">Playwright</a> jobs. Check <a href="#install" data-check="plans">Xcode test plans</a> or <a href="#install" data-check="junit">JUnit XML reports</a>. Only one CI job? <a href="#install" data-check="diff">Compare two runs</a> to see which tests disappeared.</p>
         <div class="cta">
           <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
@@ -193,14 +193,14 @@
         <div class="paths">
           <a href="#install" data-check="xcode">Xcode results<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a href="#install" data-check="pytest">pytest + XML<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a href="#install" data-check="playwright">Playwright<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="#playwright" data-check="playwright">Playwright<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a href="#install" data-check="junit">JUnit XML<svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
     </section>
     <section id="examples" class="section" aria-labelledby="examples-title">
       <h2 id="examples-title">What the counts miss</h2>
-      <p>We reported two issues in public CI workflows and deliberately introduced overlap in three local experiments.</p>
+      <p>We reported three issues in public CI workflows and deliberately introduced overlap in three local experiments.</p>
       <div class="examples">
         <a href="https://github.com/getsentry/sentry-cocoa/pull/10147">
           <div><h3>Sentry Cocoa</h3><span>Xcode</span></div>
@@ -210,6 +210,11 @@
         <a href="https://github.com/BerriAI/litellm/issues/58805">
           <div><h3>LiteLLM</h3><span>JUnit XML</span></div>
           <p>Across 53 Python 3.12 reports, <b>2,284 test IDs</b> appeared in two jobs each. After the fix, each appeared once.</p>
+          <svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+        <a href="https://github.com/zeekman/FarmersMarketplace/issues/1924">
+          <div><h3>FarmersMarketplace</h3><span>Playwright</span></div>
+          <p>Three jobs selected <b>35 of 82 tests</b> per browser. In a local --list check, changing the shard total from 9 to 3 selected all 82.</p>
           <svg aria-hidden="true"><use href="#external"/></svg>
         </a>
         <a href="https://github.com/bojieitsit/shardproof#swift-atomics-on-an-iphone-simulator">
@@ -231,9 +236,23 @@
       <a class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/field-checks.md">Reproduce the public CI checks <svg aria-hidden="true"><use href="#external"/></svg></a>
     </section>
     <section class="section start" id="install" aria-labelledby="start-title" tabindex="-1">
-      <div>
+      <div id="playwright" tabindex="-1">
         <h2 id="start-title">Run it locally</h2>
+        <div class="modes" id="timing" role="group" aria-label="When to check Playwright" hidden>
+          <button type="button" data-stage="selection">Before tests</button>
+          <button type="button" data-stage="playwright">After tests</button>
+        </div>
         <p id="install-detail" aria-live="polite">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
+        <div id="matrix" hidden>
+          <label for="fractions">Scheduled shards</label>
+          <input id="fractions" value="1/2 2/2" spellcheck="false" autocomplete="off" aria-describedby="schedule">
+          <div id="schedule" role="status"></div>
+          <button id="sample-split" type="button">Try 1/9 2/9 3/9</button>
+          <label for="project">Project <span>(optional)</span></label>
+          <input id="project" placeholder="All projects" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="project-hint project-error">
+          <div id="project-error" role="status"></div>
+          <div id="project-hint">If CI sets --project, check each project separately.</div>
+        </div>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
         <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b10/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
         <button type="button" id="switch-example" class="guide" hidden></button>
@@ -260,6 +279,7 @@ shardproof-xcode --demo</code></pre>
         <div id="results-cli" class="cli-note" hidden>Use the full test list from <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#check-your-project">xcodebuild -enumerate-tests</a> and one result bundle per job. A .xctestplan file cannot replace plan.json.</div>
         <div id="collection-cli" class="cli-note" hidden>Need collected.txt? Collect the suite once without splitting it. Match both jobs’ revision, environment and shared filters. Keep pytest’s default XML names.<code>python -m pytest --collect-only -q --color=no --disable-warnings &gt; collected.txt</code></div>
         <div id="junit-cli" class="cli-note" hidden>XML alone cannot reveal tests missing from every job. <a href="#install" data-check="pytest">Compare with a pytest collection</a> to check for missing tests too.</div>
+        <div id="selection-cli" class="cli-note" hidden>Save the checker next to node_modules in a trusted Playwright project. Run in Bash or zsh with Python 3.9+. Discovery loads project code. Match your CI filters and environment. <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#github-actions">Use GitHub Actions</a>.</div>
         <div id="playwright-cli" class="cli-note" hidden>Save the full Playwright Test list before sharding.<code>npx playwright test --list --reporter=json &gt; list.json</code>Use --reporter=json on each shard and save the reports as first.json and second.json. Only one job? <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Compare two Playwright runs</a>.</div>
         <div id="diff-cli" class="cli-note" hidden>You can also compare <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#compare-xcode-results">Xcode results</a> or <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Playwright JSON reports</a>. Review renames and filter changes before enabling --strict.</div>
         <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md">Playwright setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md">Compare two runs</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
