@@ -10,13 +10,22 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 EXPORTS = ROOT / "examples" / "ios" / "exports"
 PLANS = {"base-plan": "Old Plan.xctestplan", "current-plan": "New Plan.xctestplan"}
+RUNS = {
+    "compare": "junit",
+    "base-reports": str(ROOT / "examples/diff/base.xml"),
+    "current-reports": str(ROOT / "examples/diff/current.xml"),
+}
 
 
-def run_action(tmp_path: Path, inputs: dict, status: str, code: int) -> tuple[str, str]:
+def run_action(
+    tmp_path: Path, inputs: dict, status: str, code: int, counts: tuple | None = None
+) -> tuple[str, str]:
     metadata = (ROOT / "action.yml").read_text(encoding="utf-8")
     script = textwrap.dedent(metadata.split("run: |", 1)[1]).strip()
     start = "python3 -IBS - <<'PY'\n"
     assert script.startswith(start) and script.endswith("\nPY")
+    for name in ("outputs", "summary"):
+        (tmp_path / name).write_text("", encoding="utf-8")
     env = {
         **os.environ,
         "GITHUB_ACTION_PATH": str(ROOT),
@@ -29,6 +38,11 @@ def run_action(tmp_path: Path, inputs: dict, status: str, code: int) -> tuple[st
         "results": "",
         "base-plan": "",
         "current-plan": "",
+        "compare": "",
+        "base-reports": "",
+        "current-reports": "",
+        "reports-per-run": "",
+        "allow-count-mismatch": "false",
         "strict": "false",
         "summary-only": "true",
     }.items():
@@ -48,11 +62,84 @@ def run_action(tmp_path: Path, inputs: dict, status: str, code: int) -> tuple[st
     log = result.stdout + result.stderr
     assert result.returncode == code, log
     assert "Traceback" not in log
-    assert (tmp_path / "outputs").read_text(encoding="utf-8").splitlines() == [
-        f"status={status}",
-        f"exit-code={code}",
-    ]
+    expected = [f"status={status}", f"exit-code={code}"]
+    if counts:
+        for key, value in zip(
+            ("missing", "newly-skipped", "added"), counts, strict=True
+        ):
+            assert f"value: ${{{{ steps.verify.outputs.{key}-count }}}}" in metadata
+            expected.append(f"{key}-count={value}")
+    assert (tmp_path / "outputs").read_text(encoding="utf-8").splitlines() == expected
     return log, (tmp_path / "summary").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_compare_single_job_runs(tmp_path, strict):
+    inputs = {**RUNS, "strict": str(strict).lower()}
+    log, summary = run_action(tmp_path, inputs, "mismatch", int(strict), (1, 1, 2))
+    assert ("::warning::" in log) == (not strict)
+    assert "| Missing | 1 |" in summary and "| Newly skipped | 1 |" in summary
+    assert "| Added | 2 |" in summary and "MISMATCH (JUnit)" in summary
+    assert "testRefund" not in summary + log and "Cart" not in summary + log
+
+
+def test_compare_xcode_exports(tmp_path):
+    inputs = {
+        "compare": "xcode",
+        "base-reports": str(EXPORTS / "shipping.json"),
+        "current-reports": str(EXPORTS / "drift.json"),
+        "strict": "true",
+        "summary-only": "false",
+    }
+    log, summary = run_action(tmp_path, inputs, "mismatch", 1, (1, 0, 1))
+    assert "ShippingTests/threshold()" in log
+    assert "MISMATCH (Xcode)" in summary and "ShippingTests" not in summary
+
+
+def test_compared_reports_allow_spaces_and_job_moves(tmp_path):
+    for label, src in (
+        ("Main 1", "base"),
+        ("PR 2", "base"),
+        ("Main 2", "current"),
+        ("PR 1", "current"),
+    ):
+        (tmp_path / f"{label}.xml").write_bytes(
+            (ROOT / f"examples/diff/{src}.xml").read_bytes()
+        )
+    inputs = {
+        "compare": "junit",
+        "base-reports": "Main 1.xml\r\nMain 2.xml\r\n",
+        "current-reports": "PR 1.xml\nPR 2.xml",
+        "reports-per-run": "2",
+    }
+    log, summary = run_action(tmp_path, inputs, "passed", 0, (0, 0, 0))
+    assert "PASSED" in summary and "::warning::" not in log
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"current-reports": "missing.xml"},
+        {"base-reports": RUNS["current-reports"]},
+        {"reports-per-run": "2"},
+    ],
+)
+def test_incomplete_diff_never_returns_zero_missing(tmp_path, options):
+    _, summary = run_action(
+        tmp_path, {**RUNS, **options}, "incomplete", 2, ("unknown",) * 3
+    )
+    assert "INCOMPLETE" in summary and "| Missing | unknown |" in summary
+
+
+def test_counter_discrepancy_requires_explicit_opt_in(tmp_path):
+    path = tmp_path / "unusual.xml"
+    text = Path(RUNS["current-reports"]).read_text(encoding="utf-8")
+    path.write_text(text.replace('tests="4"', 'tests="7"'), encoding="utf-8")
+    inputs = {**RUNS, "current-reports": str(path)}
+    run_action(tmp_path, inputs, "incomplete", 2, ("unknown",) * 3)
+    inputs["allow-count-mismatch"] = "true"
+    log, summary = run_action(tmp_path, inputs, "mismatch", 0, (1, 1, 2))
+    assert "WARNING" in log and "Suite counts" in summary
 
 
 def write_plan(path: Path, *selectors: str) -> None:
@@ -118,6 +205,16 @@ def test_action_cannot_compare_exclusions(tmp_path: Path) -> None:
         {**PLANS, "results": "one.json"},
         {**PLANS, "strict": "sometimes"},
         {**PLANS, "summary-only": "no"},
+        {**PLANS, **RUNS},
+        {**PLANS, "reports-per-run": "2"},
+        {**RUNS, "compare": "unknown"},
+        {**RUNS, "compare": ""},
+        {**RUNS, "base-reports": "  "},
+        {**RUNS, "current-reports": ""},
+        {**RUNS, "shards": "2"},
+        {**RUNS, "reports-per-run": "0"},
+        {**RUNS, "reports-per-run": "1.5"},
+        {**RUNS, "compare": "xcode", "allow-count-mismatch": "true"},
     ],
 )
 def test_action_requires_one_complete_mode(tmp_path: Path, inputs: dict) -> None:

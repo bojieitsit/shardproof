@@ -1,6 +1,21 @@
-name: Shardproof for Xcode
-description: Find removed Xcode test selectors or check XCTest and Swift Testing jobs for missing and duplicate test functions.
+name: Shardproof
+description: Compare JUnit or Xcode runs for missing and newly skipped tests, review Xcode plans or verify test distribution.
 inputs:
+  compare:
+    description: Compare two test runs. Choose junit for XML or xcode for result bundles and exported JSON.
+    required: false
+  base-reports:
+    description: One literal report path per line from the complete base run. Required with compare.
+    required: false
+  current-reports:
+    description: One literal report path per line from the complete current run. Required with compare.
+    required: false
+  reports-per-run:
+    description: Expected number of report files on each side of a comparison. Defaults to one.
+    required: false
+  allow-count-mismatch:
+    description: Use JUnit testcase rows despite inconsistent suite counts. Verify the files first.
+    default: "false"
   base-plan:
     description: Baseline .xctestplan path. Use with current-plan alone to compare selections.
     required: false
@@ -17,7 +32,7 @@ inputs:
     description: One .xcresult or exported tests JSON path per line in shard order. Required with plan and shards.
     required: false
   strict:
-    description: Fail on removed selectors or a distribution mismatch. Incomplete evidence always fails.
+    description: Fail on missing or newly skipped tests, removed selectors or a distribution mismatch. Incomplete evidence always fails.
     default: "false"
   summary-only:
     description: Hide individual test IDs in the log. The job summary always omits them.
@@ -29,12 +44,26 @@ outputs:
   exit-code:
     description: Verification exit code (0, 1 or 2).
     value: ${{ steps.verify.outputs.exit-code }}
+  missing-count:
+    description: Base IDs absent from the current run. Unknown for incomplete comparisons.
+    value: ${{ steps.verify.outputs.missing-count }}
+  newly-skipped-count:
+    description: IDs newly reported as skipped. Unknown for incomplete comparisons.
+    value: ${{ steps.verify.outputs.newly-skipped-count }}
+  added-count:
+    description: Current IDs absent from the base run. Unknown for incomplete comparisons.
+    value: ${{ steps.verify.outputs.added-count }}
 runs:
   using: composite
   steps:
     - id: verify
       shell: bash
       env:
+        COMPARE: ${{ inputs.compare }}
+        BASE_REPORTS: ${{ inputs.base-reports }}
+        CURRENT_REPORTS: ${{ inputs.current-reports }}
+        REPORTS_PER_RUN: ${{ inputs.reports-per-run }}
+        ALLOW_COUNT_MISMATCH: ${{ inputs.allow-count-mismatch }}
         BASE_PLAN: ${{ inputs.base-plan }}
         CURRENT_PLAN: ${{ inputs.current-plan }}
         PLAN: ${{ inputs.plan }}
@@ -45,64 +74,11 @@ runs:
       run: |
         python3 -IBS - <<'PY'
         import os
-        import secrets
         import sys
         from pathlib import Path
 
         sys.path.insert(0, str(Path(os.environ["GITHUB_ACTION_PATH"]) / "src"))
-        from pytest_shardproof.render import markdown, terminal
-        from pytest_shardproof.xcode import verify_xcode
-        from pytest_shardproof.xcode_plan import compare_plans, plan_markdown, plan_terminal
+        from pytest_shardproof.action import main
 
-        def flag(name):
-            value = os.environ[name].strip().lower()
-            if value not in ("true", "false"):
-                raise ValueError(f"{name} must be true or false")
-            return value == "true"
-
-        def verify(show_ids):
-            base = os.environ["BASE_PLAN"]
-            current = os.environ["CURRENT_PLAN"]
-            plan = os.environ["PLAN"]
-            shards = os.environ["SHARDS"]
-            results = os.environ["RESULTS"]
-            if base or current:
-                if plan or shards or results:
-                    raise ValueError("Use separate steps for test plans and job results")
-                if not base.strip() or not current.strip():
-                    raise ValueError("Provide both base-plan and current-plan")
-                report = compare_plans(Path(base), Path(current))
-                log = plan_terminal(report, show_ids=show_ids)
-                return report.status, log, plan_markdown(report), "removed Xcode test selectors"
-            paths = [Path(p) for p in results.splitlines() if p.strip()]
-            if not plan.strip() or not shards or not paths:
-                raise ValueError("Provide plan, shards and results or base-plan and current-plan")
-            if not shards.isdecimal():
-                raise ValueError("Provide a positive shard count")
-            report = verify_xcode(Path(plan), int(shards), paths)
-            log = terminal(report, show_ids=show_ids, runner="Xcode")
-            return report.status, log, markdown(report, runner="Xcode"), "a test distribution mismatch"
-
-        try:
-            strict = flag("STRICT")
-            status, log, summary, finding = verify(not flag("SUMMARY_ONLY"))
-        except (OSError, ValueError) as error:
-            log = f"Shardproof: {error}"
-            status, code = "error", 2
-            summary = "## Shardproof\n\nVerification could not start. Check the step log.\n"
-        else:
-            code = {"passed": 0, "mismatch": int(strict), "incomplete": 2}[status]
-
-        token = secrets.token_hex(24)
-        print(f"::stop-commands::{token}")
-        print(log)
-        print(f"::{token}::")
-        if status == "mismatch" and not strict:
-            print(f"::warning::Shardproof found {finding}.")
-
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
-            stream.write(summary)
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-            print(f"status={status}", f"exit-code={code}", sep="\n", file=stream)
-        sys.exit(code)
+        raise SystemExit(main())
         PY

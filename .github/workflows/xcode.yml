@@ -23,6 +23,33 @@ jobs:
           python3 -IS scripts/check_xcode.py --ui --replay
       - name: Stage exported Xcode reports
         run: cp -R examples/ios/exports "Test Results"
+      - name: Detect a replaced function in two passing Xcode runs
+        id: xcode-diff
+        uses: ./
+        with:
+          compare: xcode
+          base-reports: Test Results/shipping.json
+          current-reports: Test Results/drift.json
+      - name: Require strict comparison to reject missing and newly skipped tests
+        id: junit-diff
+        continue-on-error: true
+        uses: ./
+        with:
+          compare: junit
+          base-reports: examples/diff/base.xml
+          current-reports: examples/diff/current.xml
+          strict: true
+      - name: Check both comparison verdicts and counts
+        env:
+          XCODE_RESULT: ${{ steps.xcode-diff.outcome }}/${{ steps.xcode-diff.outputs.status }}/${{ steps.xcode-diff.outputs.exit-code }}
+          XCODE_COUNTS: ${{ steps.xcode-diff.outputs.missing-count }}/${{ steps.xcode-diff.outputs.newly-skipped-count }}/${{ steps.xcode-diff.outputs.added-count }}
+          JUNIT_RESULT: ${{ steps.junit-diff.outcome }}/${{ steps.junit-diff.outputs.status }}/${{ steps.junit-diff.outputs.exit-code }}
+          JUNIT_COUNTS: ${{ steps.junit-diff.outputs.missing-count }}/${{ steps.junit-diff.outputs.newly-skipped-count }}/${{ steps.junit-diff.outputs.added-count }}
+        run: |
+          test "$XCODE_RESULT" = success/mismatch/0
+          test "$XCODE_COUNTS" = 1/0/1
+          test "$JUNIT_RESULT" = failure/mismatch/1
+          test "$JUNIT_COUNTS" = 1/1/2
       - name: Verify the complete split with a hierarchical plan
         id: clean
         uses: ./

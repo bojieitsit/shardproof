@@ -10,7 +10,7 @@ These are contributor instructions. For an audit of another project's CI, use th
 - `junit.py` checks overlap between JUnit XML files using `verify.overlaps`. Preserve the `shardproof.junit.v1` format and unknown missing count for XML alone. With a pytest plan, `junit_plan.py` maps full node IDs to XML pairs. Keep `shardproof.junit.pytest.v1` separate and missing tests unknown for incomplete comparisons. Cover JUnit changes in `tests/test_junit.py`.
 - `diff.py` compares reported IDs and skip transitions between runs. Keep `shardproof.diff.v1` separate from single-run distribution checks. Test both runners in `tests/test_diff.py`.
 - `scripts/build_standalone.py` lists shared modules for the Xcode, JUnit and diff checkers. Keep all three import graphs compatible with Python 3.9 and the standard library alone. The pytest package requires Python 3.11+.
-- `action.yml` runs the local implementation. The [Marketplace action](https://github.com/bojieitsit/shardproof-action) is a separate distribution. The demo workflow pins a published commit, so it cannot validate an uncommitted change.
+- `action.yml` runs `src/pytest_shardproof/action.py`. Check the input modes, output counts and log privacy in `tests/test_action.py`. The [Marketplace action](https://github.com/bojieitsit/shardproof-action) is a separate distribution. The demo workflow pins a published commit, so it cannot validate an uncommitted change.
 
 ## Preserve the contract
 
