@@ -2,7 +2,7 @@
 
 Find missing and newly skipped tests when CI still passes. The comparison works with one file per revision or a fixed set of files from each run. It reads local reports and writes a job summary. It needs Bash and Python 3.9+ on the runner. No pip install, service account or write permission is required for the comparison.
 
-These examples pin the [preview action](https://github.com/bojieitsit/shardproof/tree/abf14b37852707e308aff112a6dfd93be6d6311f). The `v0.1.0b7` tag supports the [local CLI](diff.md). The separate Xcode Marketplace action has its own release schedule.
+These examples pin the [comparison implementation](https://github.com/bojieitsit/shardproof/tree/abf14b37852707e308aff112a6dfd93be6d6311f). Use `v0.1.0b8` or later for this action. You can also [compare reports locally](diff.md). The separate Xcode Marketplace action has its own release schedule.
 
 ## Already have reports?
 

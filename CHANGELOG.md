@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0b8
 
 - [Compare JUnit or Xcode results in GitHub Actions](docs/github-actions-diff.md). Review missing, newly skipped and added IDs in a counts-only job summary. The repository's own PR checks compare the base commit with the proposed merge.
 

@@ -11,7 +11,7 @@ To [review a test plan change](https://github.com/bojieitsit/shardproof/blob/v0.
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b7
+python -m pip install pytest-shardproof==0.1.0b8
 shardproof demo
 ```
 
@@ -29,6 +29,10 @@ shardproof diff xcode --base main.xcresult --current pr.xcresult
 ```
 
 Review disappearances for renames and planned removals. The [comparison guide](https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md) covers multiple reports, exported Xcode JSON and strict mode. The comparison works on existing files without a plugin in the test jobs.
+
+## Compare a pull request
+
+[Run the GitHub Action](https://github.com/bojieitsit/shardproof/blob/v0.1.0b8/docs/github-actions-diff.md) to compare a pull request with the base commit. It writes counts to the job summary and hides test IDs in the log by default.
 
 ## Already have JUnit XML?
 
@@ -55,7 +59,7 @@ The final step can identify missing node IDs from standard pytest XML. If you al
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b7"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b8"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json
