@@ -36,10 +36,10 @@ With [pytest-shardproof 0.1.0b11](https://pypi.org/project/pytest-shardproof/0.1
 
 ### Compare a pull request
 
-The **GitHub Action** reads two reports already on the runner and adds a counts-only table to the job summary. The example pins the comparison implementation included in beta 10.
+The **GitHub Action** reads two reports already on the runner and adds a counts-only table to the job summary. The example pins the comparison implementation included in beta 11.
 
 ```yaml
-- uses: bojieitsit/shardproof@ad35f1527e520002d584170ea8b461734dc7c5cf
+- uses: bojieitsit/shardproof@ad7a370b8508eee43078c66cd69651b397b6d8be
   with:
     compare: junit
     base-reports: base/tests.xml

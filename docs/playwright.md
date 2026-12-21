@@ -105,7 +105,7 @@ Before installing browsers, generate the full and sharded JSON lists in a fresh 
 
 ```yaml
 - name: Check the scheduled test selection
-  uses: bojieitsit/shardproof@ad35f1527e520002d584170ea8b461734dc7c5cf
+  uses: bojieitsit/shardproof@ad7a370b8508eee43078c66cd69651b397b6d8be
   with:
     playwright-plan: plan/full.json
     shards: 2
@@ -119,7 +119,7 @@ After the tests, download the inventory and both execution reports onto one runn
 
 ```yaml
 - name: Verify the Playwright split
-  uses: bojieitsit/shardproof@ad35f1527e520002d584170ea8b461734dc7c5cf
+  uses: bojieitsit/shardproof@ad7a370b8508eee43078c66cd69651b397b6d8be
   with:
     playwright-plan: plan/list.json
     shards: 2
