@@ -9,6 +9,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPORTS = ROOT / "examples" / "ios" / "exports"
+PLAYWRIGHT = ROOT / "examples" / "playwright" / "reports"
+PLAYWRIGHT_JOBS = {
+    "playwright-plan": str(PLAYWRIGHT / "list.json"),
+    "shards": "2",
+    "results": f"{PLAYWRIGHT / 'first.json'}\n{PLAYWRIGHT / 'second.json'}",
+}
 PLANS = {"base-plan": "Old Plan.xctestplan", "current-plan": "New Plan.xctestplan"}
 RUNS = {
     "compare": "junit",
@@ -34,6 +40,7 @@ def run_action(
     }
     for key, default in {
         "plan": "",
+        "playwright-plan": "",
         "shards": "",
         "results": "",
         "base-plan": "",
@@ -94,6 +101,32 @@ def test_compare_xcode_exports(tmp_path):
     log, summary = run_action(tmp_path, inputs, "mismatch", 1, (1, 0, 1))
     assert "ShippingTests/threshold()" in log
     assert "MISMATCH (Xcode)" in summary and "ShippingTests" not in summary
+
+
+@pytest.mark.parametrize("details", [False, True])
+def test_compare_playwright_reports(tmp_path, details):
+    inputs = {
+        "compare": "playwright",
+        "base-reports": str(PLAYWRIGHT / "base.json"),
+        "current-reports": str(PLAYWRIGHT / "current.json"),
+        "summary-only": str(not details).lower(),
+    }
+    log, summary = run_action(tmp_path, inputs, "mismatch", 0, (2, 0, 0))
+    assert "MISMATCH (Playwright)" in summary and "| Missing | 2 |" in summary
+    assert "::warning::" in log
+    assert ("offers a refund" in log) == details
+    assert "offers a refund" not in summary and "cart.spec.js" not in summary
+
+
+def test_playwright_list_cannot_replace_a_run(tmp_path):
+    inputs = {
+        "compare": "playwright",
+        "base-reports": str(PLAYWRIGHT / "base.json"),
+        "current-reports": str(PLAYWRIGHT / "list.json"),
+    }
+    log, summary = run_action(tmp_path, inputs, "incomplete", 2, ("unknown",) * 3)
+    assert "INCOMPLETE (Playwright)" in summary
+    assert "| Missing | unknown |" in summary and "cart.spec.js" not in log + summary
 
 
 def test_compared_reports_allow_spaces_and_job_moves(tmp_path):
@@ -201,6 +234,7 @@ def test_action_cannot_compare_exclusions(tmp_path: Path) -> None:
         {"base-plan": "Old.xctestplan"},
         {"current-plan": "New.xctestplan"},
         {**PLANS, "plan": "plan.json"},
+        {**PLANS, "playwright-plan": "list.json"},
         {**PLANS, "shards": "2"},
         {**PLANS, "results": "one.json"},
         {**PLANS, "strict": "sometimes"},
@@ -215,6 +249,13 @@ def test_action_cannot_compare_exclusions(tmp_path: Path) -> None:
         {**RUNS, "reports-per-run": "0"},
         {**RUNS, "reports-per-run": "1.5"},
         {**RUNS, "compare": "xcode", "allow-count-mismatch": "true"},
+        {**RUNS, "compare": "playwright", "allow-count-mismatch": "true"},
+        {**RUNS, "playwright-plan": "list.json"},
+        {**PLAYWRIGHT_JOBS, "plan": "plan.json"},
+        {**PLAYWRIGHT_JOBS, "allow-count-mismatch": "true"},
+        {**PLAYWRIGHT_JOBS, "playwright-plan": "  "},
+        {**PLAYWRIGHT_JOBS, "shards": ""},
+        {**PLAYWRIGHT_JOBS, "results": ""},
     ],
 )
 def test_action_requires_one_complete_mode(tmp_path: Path, inputs: dict) -> None:
@@ -237,3 +278,42 @@ def test_action_verifies_job_results(
     }
     log, summary = run_action(tmp_path, inputs, status, code)
     assert status.upper() in summary and "CheckoutTests" not in summary + log
+
+
+def test_action_verifies_playwright_shards(tmp_path):
+    log, summary = run_action(tmp_path, PLAYWRIGHT_JOBS, "passed", 0)
+    assert "Playwright outcomes" in log and "Playwright outcomes" in summary
+    assert "| Unique tests | 10 |" in summary and "| Missing tests | 0 |" in summary
+    assert "pytest" not in summary and "cart.spec.js" not in log + summary
+
+
+def test_action_requires_all_playwright_shards(tmp_path):
+    inputs = {**PLAYWRIGHT_JOBS, "results": str(PLAYWRIGHT / "first.json")}
+    log, summary = run_action(tmp_path, inputs, "incomplete", 2)
+    assert "| Missing tests | unknown |" in summary
+    assert "offers a refund" not in summary + log
+
+
+def test_missing_playwright_plan_keeps_path_private(tmp_path):
+    inputs = {**PLAYWRIGHT_JOBS, "playwright-plan": "private-folder/suite.json"}
+    log, summary = run_action(tmp_path, inputs, "error", 2)
+    assert "private-folder" not in log + summary
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_action_handles_missing_playwright_tests(tmp_path, strict):
+    report = json.loads((PLAYWRIGHT / "second.json").read_text(encoding="utf-8"))
+    specs = report["suites"][0]["specs"]
+    specs.remove(next(spec for spec in specs if spec["title"] == "offers a refund"))
+    report["stats"]["expected"] -= 1
+    (tmp_path / "second job.json").write_text(json.dumps(report), encoding="utf-8")
+    inputs = {
+        **PLAYWRIGHT_JOBS,
+        "results": f"{PLAYWRIGHT / 'first.json'}\r\nsecond job.json\r\n",
+        "strict": str(strict).lower(),
+        "summary-only": str(not strict).lower(),
+    }
+    log, summary = run_action(tmp_path, inputs, "mismatch", int(strict))
+    assert ("::warning::" in log) == (not strict)
+    assert ("offers a refund" in log) == strict
+    assert "| Missing tests | 1 |" in summary and "offers a refund" not in summary

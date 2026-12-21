@@ -11,7 +11,7 @@ on:
         description: Trusted base commit or release tag to compare with the selected revision
         required: true
         type: string
-        default: v0.1.0b7
+        default: v0.1.0b8
 
 permissions:
   contents: read

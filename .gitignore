@@ -10,3 +10,8 @@ build/
 dist/
 .shardproof/
 .DS_Store
+examples/playwright/node_modules/
+examples/playwright/test-results/
+examples/playwright/playwright-report/
+examples/playwright/blob-report/
+examples/playwright/raw/

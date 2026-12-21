@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0b9
+
+- [Verify Playwright Test shards](docs/playwright.md) against an unsharded JSON list. Track projects and nested titles separately, count retries as attempts and flag tests reported by multiple jobs.
+- [Compare Playwright runs](docs/diff.md#playwright) for missing, newly skipped and added IDs. Use `shardproof diff playwright` or the standalone diff checker.
+- Use `playwright-plan` or `compare: playwright` in the repository's [GitHub Action](docs/playwright.md#github-actions). Replay the Chromium and WebKit example offline with Python 3.9+.
+
 ## 0.1.0b8
 
 - [Compare JUnit or Xcode results in GitHub Actions](docs/github-actions-diff.md). Review missing, newly skipped and added IDs in a counts-only job summary. The repository's own PR checks compare the base commit with the proposed merge.

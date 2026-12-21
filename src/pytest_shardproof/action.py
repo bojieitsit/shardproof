@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .diff import compare_runs
+from .playwright import verify_playwright
 from .render import markdown, terminal
 from .xcode import verify_xcode
 from .xcode_plan import compare_plans, plan_markdown, plan_terminal
@@ -36,9 +37,9 @@ def compare(show_ids: bool, allow_count_mismatch: bool) -> Verdict:
     base = paths(os.environ["BASE_REPORTS"])
     current = paths(os.environ["CURRENT_REPORTS"])
     expected = os.environ["REPORTS_PER_RUN"] or "1"
-    if runner not in ("junit", "xcode") or not base or not current:
+    if runner not in ("junit", "playwright", "xcode") or not base or not current:
         raise ValueError(
-            "Provide compare (junit or xcode), base-reports and current-reports"
+            "Provide compare (junit, playwright or xcode), base-reports and current-reports"
         )
     if not expected.isdecimal() or int(expected) < 1:
         raise ValueError("Provide a positive reports-per-run count")
@@ -71,7 +72,11 @@ def compare(show_ids: bool, allow_count_mismatch: bool) -> Verdict:
 def verify(show_ids: bool) -> Verdict:
     base = os.environ["BASE_PLAN"]
     current = os.environ["CURRENT_PLAN"]
-    plan = os.environ["PLAN"]
+    xcode_plan = os.environ["PLAN"]
+    playwright_plan = os.environ["PLAYWRIGHT_PLAN"]
+    if xcode_plan and playwright_plan:
+        raise ValueError("Use separate steps for plan and playwright-plan")
+    plan = xcode_plan or playwright_plan
     shards = os.environ["SHARDS"]
     results = os.environ["RESULTS"]
     allow_mismatch = flag("ALLOW_COUNT_MISMATCH")
@@ -95,15 +100,20 @@ def verify(show_ids: bool) -> Verdict:
     reports = paths(results)
     if not plan.strip() or not shards or not reports:
         raise ValueError(
-            "Provide a run comparison, two test plans or plan, shards and results"
+            "Compare two runs or Xcode plans, or provide shards and results "
+            "with either plan or playwright-plan"
         )
     if not shards.isdecimal():
         raise ValueError("Provide a positive shard count")
-    report = verify_xcode(Path(plan), int(shards), reports)
+    if playwright_plan:
+        runner, check = "Playwright", verify_playwright
+    else:
+        runner, check = "Xcode", verify_xcode
+    report = check(Path(plan), int(shards), reports)
     return Verdict(
         report.status,
-        terminal(report, show_ids=show_ids, runner="Xcode"),
-        markdown(report, runner="Xcode"),
+        terminal(report, show_ids=show_ids, runner=runner),
+        markdown(report, runner=runner),
         "a test distribution mismatch",
     )
 

@@ -1,8 +1,8 @@
 name: Shardproof
-description: Compare JUnit or Xcode runs for missing and newly skipped tests, review Xcode plans or verify test distribution.
+description: Find missing and newly skipped tests in JUnit, Playwright or Xcode runs, compare Xcode plans or check test shards.
 inputs:
   compare:
-    description: Compare two test runs. Choose junit for XML or xcode for result bundles and exported JSON.
+    description: Compare two runs. Choose junit for XML, playwright for JSON or xcode for result bundles and exported JSON.
     required: false
   base-reports:
     description: One literal report path per line from the complete base run. Required with compare.
@@ -23,13 +23,16 @@ inputs:
     description: Proposed .xctestplan path. Use with base-plan alone to compare selections.
     required: false
   plan:
-    description: Flat or hierarchical JSON enumeration from xcodebuild. Required with shards and results.
+    description: Flat or hierarchical JSON enumeration from xcodebuild. Use with shards and results for Xcode.
+    required: false
+  playwright-plan:
+    description: Unsharded Playwright JSON from playwright test --list --reporter=json. Use with shards and results.
     required: false
   shards:
-    description: Expected number of independent test jobs. Required with plan and results.
+    description: Expected number of independent test jobs. Required with plan or playwright-plan.
     required: false
   results:
-    description: One .xcresult or exported tests JSON path per line in shard order. Required with plan and shards.
+    description: One path per line. Use Playwright JSON in any order or Xcode .xcresult bundles or exported JSON in shard order.
     required: false
   strict:
     description: Fail on missing or newly skipped tests, removed selectors or a distribution mismatch. Incomplete evidence always fails.
@@ -67,6 +70,7 @@ runs:
         BASE_PLAN: ${{ inputs.base-plan }}
         CURRENT_PLAN: ${{ inputs.current-plan }}
         PLAN: ${{ inputs.plan }}
+        PLAYWRIGHT_PLAN: ${{ inputs.playwright-plan }}
         SHARDS: ${{ inputs.shards }}
         RESULTS: ${{ inputs.results }}
         STRICT: ${{ inputs.strict }}

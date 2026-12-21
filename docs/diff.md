@@ -8,7 +8,7 @@ Use the same environment, reporter settings and filters. Check job completion se
 
 ## Try it offline
 
-Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b8/shardproof-diff.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b8/SHA256SUMS) into the same directory. Check the archive with `grep '  shardproof-diff.pyz$' SHA256SUMS | shasum -a 256 -c -`. Run `python3 -IS shardproof-diff.pyz --help` with Python 3.9 or later. The checker reads local reports and needs only the standard library.
+Download [shardproof-diff.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-diff.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/SHA256SUMS) into the same directory. Check the archive with `grep '  shardproof-diff.pyz$' SHA256SUMS | shasum -a 256 -c -`. Run `python3 -IS shardproof-diff.pyz --help` with Python 3.9 or later. The checker reads local reports and needs only the standard library.
 
 To try the sample files, build the same archive from the repository root.
 
@@ -27,7 +27,7 @@ The [base report](../examples/diff/base.xml) and [current report](../examples/di
 | `testSearch`, `testSort` | Absent | Passed | These additions account for the higher total. |
 | `testPay` | Passed | Passed | No change. |
 
-With the Python package, replace `python3 -IS dist/shardproof-diff.pyz` with `shardproof diff`. Run `python -m pip install pytest-shardproof==0.1.0b8` in a Python 3.11+ virtual environment. Only the comparison step needs Shardproof.
+With the Python package, replace `python3 -IS dist/shardproof-diff.pyz` with `shardproof diff`. Run `python -m pip install pytest-shardproof==0.1.0b9` in a Python 3.11+ virtual environment. Only the comparison step needs Shardproof.
 
 ## Compare JUnit XML
 
@@ -40,6 +40,18 @@ shardproof diff junit --base main.xml --current pr.xml
 Each ID is the exact pair of `classname` and `name`, including parameter values. Changing a prefix, a parameter label or the pytest root can change IDs. A JUnit skip describes what the reporter wrote. For example, pytest can encode an expected failure as `<skipped>`.
 
 If a suite's declared test count differs from the number of testcase rows, the comparison stops. Verify the files independently before using `--allow-count-mismatch`. This option compares the available rows and preserves a warning for every affected report. It cannot recover absent rows.
+
+## Playwright
+
+Save the complete JSON reporter output for each revision. Use the same Playwright Test version and project selection. Supply execution reports on both sides. A `--list` inventory is only for [checking distribution](playwright.md).
+
+```bash
+shardproof diff playwright --base main.json --current pr.json
+```
+
+For a two-browser example, use `examples/playwright/reports/base.json` and `examples/playwright/reports/current.json`. Both runs finished successfully. The current run excludes the refund test in Chromium and WebKit. Detailed JSON represents each ID as an array of the project ID, file, nested describe titles and test title.
+
+With multiple reports, supply every native shard on each side and set `--reports-per-run`. Retries and moves across shards do not create new IDs. Review renames, file moves and changes to shared filters. See the [report requirements](playwright.md#limits).
 
 ## Compare Xcode results
 
@@ -71,7 +83,7 @@ shardproof diff junit --reports-per-run 3 \
   --summary-only --markdown summary.md --json details.json
 ```
 
-Each side counts distinct IDs across its reports. An ID can move between jobs without triggering a change. To check for overlapping jobs within a run, use [JUnit overlap](junit.md) or [Xcode distribution](xcode.md).
+Each side counts distinct IDs across its reports. An ID can move between jobs without triggering a change. To check for overlapping jobs within a run, use [JUnit overlap](junit.md), [Playwright distribution](playwright.md) or [Xcode distribution](xcode.md).
 
 ## Read the result
 
@@ -81,7 +93,7 @@ Each side counts distinct IDs across its reports. An ID can move between jobs wi
 | `MISMATCH` | 0 with a warning | 1 | At least one base ID is absent or newly skipped. Review intentional removals and renames. |
 | `INCOMPLETE` | 2 | 2 | The comparison could not be established. Recover the inputs before interpreting changes. |
 
-Missing, empty, unreadable or reused files, unexpected report counts, incompatible Xcode profiles and zero shared IDs yield an incomplete comparison. Test failures remain the responsibility of the original jobs.
+Missing, empty, unreadable or reused files, unexpected report counts, incompatible Xcode or Playwright profiles and zero shared IDs yield an incomplete comparison. Test failures remain the responsibility of the original jobs.
 
 The terminal shows up to 20 IDs per group. Use `--summary-only` for shared logs. The Markdown summary contains counts only. Keep detailed JSON private because names and test parameters can contain sensitive data.
 

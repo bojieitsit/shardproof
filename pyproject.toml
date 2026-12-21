@@ -5,9 +5,9 @@ build-backend = "hatchling.build"
 [project]
 name = "pytest-shardproof"
 dynamic = ["version"]
-description = "Find missing and newly skipped tests between runs or check test distribution across pytest, Xcode and JUnit reports"
+description = "Find missing and newly skipped tests between runs or check test distribution across pytest, Xcode, Playwright and JUnit reports"
 readme = "docs/pypi.md"
-keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest", "junit", "junitxml"]
+keywords = ["pytest", "sharding", "ci", "pytest-split", "xdist", "xcode", "xctest", "junit", "junitxml", "playwright"]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"

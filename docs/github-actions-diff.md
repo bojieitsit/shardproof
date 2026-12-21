@@ -2,7 +2,7 @@
 
 Find missing and newly skipped tests when CI still passes. The comparison works with one file per revision or a fixed set of files from each run. It reads local reports and writes a job summary. It needs Bash and Python 3.9+ on the runner. No pip install, service account or write permission is required for the comparison.
 
-These examples pin the [comparison implementation](https://github.com/bojieitsit/shardproof/tree/abf14b37852707e308aff112a6dfd93be6d6311f). Use `v0.1.0b8` or later for this action. You can also [compare reports locally](diff.md). The separate Xcode Marketplace action has its own release schedule.
+These examples pin the [comparison implementation](https://github.com/bojieitsit/shardproof/tree/abf14b37852707e308aff112a6dfd93be6d6311f). JUnit and Xcode comparisons require `v0.1.0b8` or later. Playwright requires `v0.1.0b9` or later. You can also [compare reports locally](diff.md). The separate Xcode Marketplace action has its own release schedule.
 
 ## Already have reports?
 
@@ -76,6 +76,20 @@ jobs:
 The base job checks out the PR's exact base commit. The current job tests the [proposed merge](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request). The comparison runs in a separate job after both tests succeed. It has no project checkout. Keep the original test jobs required.
 
 Artifact names include [the workflow attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context). Re-run all jobs together to produce both reports for a new attempt. Raw reports can include test parameters and captured logs. Upload them only when everyone with artifact access may read them.
+
+## Use Playwright JSON
+
+Download one complete Playwright Test JSON report per revision. Use the same project selection and version in both runs.
+
+```yaml
+- uses: bojieitsit/shardproof@v0.1.0b9
+  with:
+    compare: playwright
+    base-reports: base/tests.json
+    current-reports: current/tests.json
+```
+
+For multiple native shards per run, use `reports-per-run` and list one path per line on each side. To catch missing or overlapping tests within one run, use [a separate step with the full list](playwright.md#github-actions).
 
 ## Use Xcode results
 

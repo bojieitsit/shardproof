@@ -4,7 +4,7 @@ Ask your agent to verify a test split before changing the workflow. Give it the 
 
 ## Install the skill
 
-The [Shardproof skill](../.agents/skills/shardproof/SKILL.md) teaches an agent how to run the checker and interpret the evidence. It contains instructions only. Install the checker separately for [Xcode](xcode.md#install-on-macos) or [pytest](../README.md#check-a-suite).
+The [Shardproof skill](../.agents/skills/shardproof/SKILL.md) teaches an agent how to run the checker and interpret the evidence. It contains instructions only. Install the checker separately for [Xcode](xcode.md#install-on-macos), [Playwright](playwright.md) or [pytest](../README.md#check-a-suite).
 
 **In this checkout**, Codex can discover `.agents/skills/shardproof` directly. Type `$shardproof` in a prompt to select it.
 
@@ -84,6 +84,16 @@ python -m pytest_shardproof verify --manifest .shardproof/plan.json \
 ```
 
 If a job failed an assertion, a `passed` distribution can still be correct. Keep that job's failure visible. If a report is absent, recover it from the same attempt before changing selectors.
+
+## Review Playwright reports
+
+With beta 9 or later, try the [two-browser example](playwright.md) from the repository root.
+
+```text
+Use $shardproof to check first.json and second.json against list.json in examples/playwright/reports. Expect two shards. Did retries create overlap? Then compare base.json with current.json and identify the affected projects. Keep the files unchanged.
+```
+
+Expect 10 planned IDs, 12 attempts and no overlap. The second check finds the missing refund test in both Chromium and WebKit.
 
 ## Check existing JUnit XML
 

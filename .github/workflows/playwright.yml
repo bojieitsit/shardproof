@@ -1,0 +1,72 @@
+name: Playwright
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/playwright.yml
+      - action.yml
+      - examples/playwright/**
+      - src/pytest_shardproof/**
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run the cart example in Chromium
+        working-directory: examples/playwright
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --only-shell chromium
+          mkdir raw
+          run_report() {
+            local name="$1"
+            shift
+            PLAYWRIGHT_JSON_OUTPUT_NAME="raw/$name.json" npx playwright test --project=chromium --reporter=json "$@"
+          }
+          run_report list --list
+          run_report first --shard=1/2
+          run_report second --shard=2/2
+          run_report base
+          run_report current --grep-invert 'offers a refund'
+
+      - name: Check both shards against the full list
+        uses: ./
+        with:
+          playwright-plan: examples/playwright/raw/list.json
+          shards: 2
+          results: |
+            examples/playwright/raw/second.json
+            examples/playwright/raw/first.json
+          strict: true
+
+      - name: Find the deliberately filtered test
+        id: diff
+        uses: ./
+        with:
+          compare: playwright
+          base-reports: examples/playwright/raw/base.json
+          current-reports: examples/playwright/raw/current.json
+
+      - name: Verify the warning and counts
+        env:
+          STATUS: ${{ steps.diff.outputs.status }}
+          MISSING: ${{ steps.diff.outputs.missing-count }}
+          SKIPPED: ${{ steps.diff.outputs.newly-skipped-count }}
+          ADDED: ${{ steps.diff.outputs.added-count }}
+        run: |
+          test "$STATUS" = mismatch
+          test "$MISSING" = 1
+          test "$SKIPPED" = 0
+          test "$ADDED" = 0

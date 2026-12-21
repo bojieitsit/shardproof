@@ -1,6 +1,9 @@
 from .verify import Summary
 
 MARKDOWN_FOOTER = "Distribution status is separate from the pytest exit status."
+PLAYWRIGHT_MARKDOWN_FOOTER = (
+    "Distribution status is separate from the Playwright exit status."
+)
 XCODE_MARKDOWN_FOOTER = (
     "Distribution status is separate from the xcodebuild exit status."
 )
@@ -74,6 +77,9 @@ def markdown(s: Summary, *, runner: str = "Pytest") -> str:
         rows.extend(
             ["", "Some reports are missing or invalid. Check the verification log."]
         )
-    footer = XCODE_MARKDOWN_FOOTER if runner == "Xcode" else MARKDOWN_FOOTER
+    footer = {
+        "Xcode": XCODE_MARKDOWN_FOOTER,
+        "Playwright": PLAYWRIGHT_MARKDOWN_FOOTER,
+    }.get(runner, MARKDOWN_FOOTER)
     rows.extend(["", footer, ""])
     return "\n".join(rows)

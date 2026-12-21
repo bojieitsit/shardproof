@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +17,8 @@ from .output import (
     summary_exit,
     summary_options,
 )
+from .playwright import PROFILE_ERROR, accept_shard
+from .playwright_report import read_playwright
 from .xcode import read_result
 
 
@@ -51,6 +54,8 @@ class RunDiff:
         def ids(items):
             if items is None or self.runner == "xcode":
                 return items
+            if self.runner == "playwright":
+                return [json.loads(item) for item in items]
             return [{"classname": cls, "name": name} for cls, name in items]
 
         return {
@@ -77,7 +82,9 @@ class RunDiff:
             "Current IDs": self.current_unique,
             **{name: len(ids) if ids is not None else None for name, ids in groups},
         }
-        runner = "JUnit" if self.runner == "junit" else "Xcode"
+        runner = {"junit": "JUnit", "xcode": "Xcode", "playwright": "Playwright"}[
+            self.runner
+        ]
         heading = f"Test run diff: {self.status.upper()} ({runner})"
         if markdown:
             lines = [
@@ -126,6 +133,7 @@ def _read_run(
     allow_count_mismatch: bool,
 ) -> Run:
     run = Run()
+    shard_numbers: set[int] = set()
     for index, path in enumerate(paths, 1):
         source = f"{label} report {index}"
         try:
@@ -141,6 +149,11 @@ def _read_run(
                         "Different Xcode plan, configuration or destination"
                     )
                 run.profile = profile
+            elif result.runner == "playwright":
+                report = read_playwright(path)
+                accept_shard(report, len(paths), shard_numbers, run.profile)
+                run.profile = report.profile
+                cases = report.cases.items()
             else:
                 if not path.is_file():
                     raise ValueError("Expected a regular XML file")
@@ -188,7 +201,11 @@ def compare_runs(
         return result
     old, new = before.only_skips, after.only_skips
     if before.profile != after.profile:
-        result.errors.append("Different Xcode plan, configuration or destination")
+        result.errors.append(
+            PROFILE_ERROR
+            if runner == "playwright"
+            else "Different Xcode plan, configuration or destination"
+        )
     elif old.keys().isdisjoint(new):
         result.errors.append("No shared IDs. Check the suite, filters and ID format")
     else:
@@ -236,8 +253,8 @@ def configure_diff(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
         "runner",
-        choices=("junit", "xcode"),
-        help="JUnit XML or Xcode .xcresult bundles / exported JSON.",
+        choices=("junit", "xcode", "playwright"),
+        help="JUnit XML, Playwright JSON or Xcode .xcresult bundles / exported JSON.",
     )
     for name in ("base", "current"):
         parser.add_argument(

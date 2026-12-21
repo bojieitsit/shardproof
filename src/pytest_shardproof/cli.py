@@ -17,6 +17,7 @@ from .demo import demo
 from .diff import configure_diff
 from .junit import configure_junit
 from .output import prepare_summaries, publish_summary, summary_options
+from .playwright import configure_playwright
 from .verify import verify
 from .xcode import configure_xcode
 
@@ -130,6 +131,11 @@ def main() -> int:
         "junit", help="Find overlap in JUnit XML and optionally check a pytest plan."
     )
     configure_junit(junit)
+    configure_playwright(
+        sub.add_parser(
+            "playwright", help="Check Playwright JSON reports against a test list."
+        )
+    )
     xcode = sub.add_parser(
         "xcode",
         help="Check XCTest and Swift Testing jobs or compare Xcode test plans.",

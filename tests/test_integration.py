@@ -660,3 +660,46 @@ def test_output_alias_via_hardlink_cannot_replace_input(project: Path) -> None:
     run_verify(project, report, code=2)
     assert summary.samefile(project / report)
     assert not (project / "summary.md").exists()
+
+
+def test_playwright_shards_and_filtered_run(project: Path) -> None:
+    reports = Path(__file__).resolve().parents[1] / "examples/playwright/reports"
+    run(
+        project,
+        "shardproof",
+        "playwright",
+        "--plan",
+        str(reports / "list.json"),
+        "--shards",
+        "2",
+        "--reports",
+        str(reports / "second.json"),
+        str(reports / "first.json"),
+        "--strict",
+        "--json=summary.json",
+    )
+    summary = json.loads((project / "summary.json").read_text())
+    assert summary["status"] == "passed"
+    assert summary["unique"] == summary["expected"] == 10
+    assert summary["recorded"] == 12
+    assert summary["repeats"] == summary["duplicates"] == {}
+    assert summary["outcomes"] == {"passed": 6, "skipped": 2, "flaky": 2}
+    run(
+        project,
+        "shardproof",
+        "diff",
+        "playwright",
+        "--base",
+        str(reports / "base.json"),
+        "--current",
+        str(reports / "current.json"),
+        "--strict",
+        "--json=diff.json",
+        code=1,
+    )
+    result = json.loads((project / "diff.json").read_text())
+    assert result["missing"] == [
+        [browser, "cart.spec.js", "offers a refund"]
+        for browser in ("chromium", "webkit")
+    ]
+    assert result["newly_skipped"] == result["added"] == []

@@ -1,0 +1,206 @@
+{
+  "config": {
+    "version": "1.66.1",
+    "argv": [
+      "test"
+    ],
+    "projects": [
+      {
+        "id": "chromium",
+        "name": "chromium",
+        "repeatEach": 1
+      },
+      {
+        "id": "webkit",
+        "name": "webkit",
+        "repeatEach": 1
+      }
+    ],
+    "filteredProjects": [
+      {
+        "name": "chromium",
+        "__projectId": "chromium",
+        "use": {
+          "browserName": "chromium"
+        }
+      },
+      {
+        "name": "webkit",
+        "__projectId": "webkit",
+        "use": {
+          "browserName": "webkit"
+        }
+      }
+    ],
+    "shard": null
+  },
+  "suites": [
+    {
+      "title": "cart.spec.js",
+      "file": "cart.spec.js",
+      "specs": [
+        {
+          "id": "ceb0bea1dd12be5aadb7-88d107797cc66dc30bbb",
+          "file": "cart.spec.js",
+          "title": "succeeds on retry",
+          "line": 17,
+          "column": 1,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "projectId": "chromium",
+              "status": "flaky",
+              "expectedStatus": "passed",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0
+                },
+                {
+                  "status": "passed",
+                  "retry": 1
+                }
+              ]
+            },
+            {
+              "projectName": "webkit",
+              "projectId": "webkit",
+              "status": "flaky",
+              "expectedStatus": "passed",
+              "results": [
+                {
+                  "status": "failed",
+                  "retry": 0
+                },
+                {
+                  "status": "passed",
+                  "retry": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ceb0bea1dd12be5aadb7-4d1b24f98ed35c5124ee",
+          "file": "cart.spec.js",
+          "title": "redeems a gift card",
+          "line": 23,
+          "column": 6,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "projectId": "chromium",
+              "status": "skipped",
+              "expectedStatus": "skipped",
+              "results": [
+                {
+                  "status": "skipped",
+                  "retry": 0
+                }
+              ]
+            },
+            {
+              "projectName": "webkit",
+              "projectId": "webkit",
+              "status": "skipped",
+              "expectedStatus": "skipped",
+              "results": [
+                {
+                  "status": "skipped",
+                  "retry": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "suites": [
+        {
+          "title": "guest",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-96be0d6382a445fecceb",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "projectId": "chromium",
+                  "status": "expected",
+                  "expectedStatus": "passed",
+                  "results": [
+                    {
+                      "status": "passed",
+                      "retry": 0
+                    }
+                  ]
+                },
+                {
+                  "projectName": "webkit",
+                  "projectId": "webkit",
+                  "status": "expected",
+                  "expectedStatus": "passed",
+                  "results": [
+                    {
+                      "status": "passed",
+                      "retry": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "member",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-c5a277f4982f4a504119",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "projectId": "chromium",
+                  "status": "expected",
+                  "expectedStatus": "passed",
+                  "results": [
+                    {
+                      "status": "passed",
+                      "retry": 0
+                    }
+                  ]
+                },
+                {
+                  "projectName": "webkit",
+                  "projectId": "webkit",
+                  "status": "expected",
+                  "expectedStatus": "passed",
+                  "results": [
+                    {
+                      "status": "passed",
+                      "retry": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "expected": 4,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 2
+  }
+}

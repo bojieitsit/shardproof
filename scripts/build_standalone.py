@@ -16,7 +16,10 @@ def build(output: Path, runner: str) -> None:
         modules += ("xcode_plan",)
     if runner == "junit":
         modules += ("junit_plan",)
+    if runner in ("playwright", "diff"):
+        modules += ("playwright_report",)
     if runner == "diff":
+        modules += ("playwright",)
         modules += ("junit", "junit_plan", "xcode", "xcode_plan")
     for module in modules:
         name = f"pytest_shardproof/{module}.py"

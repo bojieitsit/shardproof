@@ -187,6 +187,11 @@ function setupInstall() {
       "Find duplicates with Python 3.9+. Download the checker and replace first.xml and second.xml with paths to two reports from the same run.",
       "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
     ],
+    playwright: [
+      "python3 -IS shardproof-playwright.pyz \\\n  --plan list.json \\\n  --reports first.json second.json \\\n  --shards 2",
+      "Find missing and duplicate Playwright tests with Python 3.9+. Download the checker and compare the full test list with one JSON report per shard.",
+      "Playwright guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md", "shardproof-playwright.pyz"
+    ],
     diff: [
       "python3 -IS shardproof-diff.pyz junit \\\n  --base main.xml --current pr.xml",
       "Find missing and newly skipped tests, even with one CI job. Download the checker and compare two complete runs of the same suite with Python 3.9+.",

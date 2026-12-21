@@ -7,7 +7,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .artifacts import validate_output, write_json, write_text
-from .render import MARKDOWN_FOOTER, XCODE_MARKDOWN_FOOTER, markdown, terminal
+from .render import (
+    MARKDOWN_FOOTER,
+    PLAYWRIGHT_MARKDOWN_FOOTER,
+    XCODE_MARKDOWN_FOOTER,
+    markdown,
+    terminal,
+)
 from .verify import Summary
 
 SUMMARY_FORMAT = "shardproof.summary.v1"
@@ -69,7 +75,13 @@ def prepare_summaries(
             text = path.read_text(encoding="utf-8")
             owned = text.startswith(
                 "## Shardproof\n\n**Distribution: "
-            ) and text.endswith((MARKDOWN_FOOTER + "\n", XCODE_MARKDOWN_FOOTER + "\n"))
+            ) and text.endswith(
+                (
+                    MARKDOWN_FOOTER + "\n",
+                    XCODE_MARKDOWN_FOOTER + "\n",
+                    PLAYWRIGHT_MARKDOWN_FOOTER + "\n",
+                )
+            )
             owned = owned or (
                 text.startswith("## Shardproof\n\n**Test run diff: ")
                 and text.endswith(DIFF_FOOTER + "\n")

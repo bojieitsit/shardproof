@@ -1,11 +1,11 @@
 ---
 name: shardproof
-description: Compare two JUnit or Xcode runs for missing and newly skipped tests, even in a single job. Check for missing or duplicate tests across independent pytest or Xcode CI jobs, including XCTest and Swift Testing. Review removed method selectors in Xcode test plans. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
+description: Compare two JUnit, Playwright or Xcode runs for missing and newly skipped tests, even in a single job. Check for missing or duplicate tests across independent pytest, Playwright or Xcode CI jobs, including XCTest and Swift Testing. Review removed method selectors in Xcode test plans. Find overlap in existing JUnit XML reports. Use Shardproof to audit test sharding, diagnose incomplete reports or verify a splitter fix. Skip ordinary assertion debugging and code coverage analysis.
 ---
 
 # Compare test runs or check a test split
 
-For two revisions, compare the reported IDs and skip transitions. For a single split run, determine whether each planned ID has exactly one recorded attempt. Report test outcomes separately.
+For two revisions, compare the reported IDs and skip transitions. For a single split run, determine whether each planned ID appears in exactly one job. Report test outcomes separately.
 
 ## Choose the evidence
 
@@ -19,6 +19,8 @@ For two revisions, compare the reported IDs and skip transitions. For a single s
 Adapt one example to the actual paths and number of jobs. Capture the checker exit code even on failure. The examples use a POSIX shell and a new directory so an earlier success cannot be mistaken for this result.
 
 **Two runs.** With Shardproof 0.1.0b7 or later, use `shardproof diff junit --base main.xml --current pr.xml --summary-only --strict` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult --summary-only --strict`. Verify that each side contains a complete, comparable run with the same suite, filters and environment. For multiple reports, set `--reports-per-run` from the planned job count. Read `shardproof.diff.v1` from a private `--json` file. Review `missing`, `added` and `newly_skipped` for renames and intentional changes. A missing ID only establishes absence from the current reports. On exit 2, recover comparable inputs before drawing conclusions.
+
+**Playwright Test.** With 0.1.0b9 or later, use `shardproof playwright --plan list.json --shards 2 --reports first.json second.json --strict --summary-only` for two native shards. Require unfiltered JSON execution reports and an unsharded `--list --reporter=json` inventory from the same run. Match the version and project selection. Each project has separate IDs. Retries add attempts without creating overlap. To compare revisions, use `shardproof diff playwright --base main.json --current pr.json --summary-only --strict`. Keep raw JSON private.
 
 **Xcode plan changes.** With 0.1.0b6 or later, run `shardproof-xcode --compare-plans base.xctestplan current.xctestplan --strict --summary-only` on separate, trusted snapshots. The order matters. Use a private `--json` file for exact selectors. In `shardproof.xcode.plan.v1`, review `removed` and `added` for renames and intentional changes. Incomplete comparisons return 2 with null counts. This check compares explicit selections only. Never infer execution from plan changes.
 
@@ -54,7 +56,7 @@ Read `shardproof.junit.v1` separately. A `passed` status (0) means no reported p
 
 Read `shardproof.junit.pytest.v1` separately. On a complete comparison, `missing` lists pytest node IDs and `unexpected` lists JUnit pairs with their report numbers. A mismatch also includes cross-report duplicates. If the check is incomplete, the missing count is unknown. Never infer test outcomes from presence alone.
 
-## Interpret Xcode and recorded pytest checks
+## Interpret Playwright, Xcode and recorded pytest checks
 
 Check that the new file has `format` equal to `shardproof.summary.v1`. Reconcile its `status` with the process exit code. For a GitHub Action run use step outputs `status` and `exit-code`. Counts alone cannot identify individual tests.
 
