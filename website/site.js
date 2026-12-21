@@ -187,6 +187,11 @@ function setupInstall() {
       "Find duplicates with Python 3.9+. Download the checker and replace first.xml and second.xml with paths to two reports from the same run.",
       "JUnit XML guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md", "shardproof-junit.pyz"
     ],
+    diff: [
+      "python3 -IS shardproof-diff.pyz junit \\\n  --base main.xml --current pr.xml",
+      "Find missing and newly skipped tests, even with one CI job. Download the checker and compare two complete runs of the same suite with Python 3.9+.",
+      "Compare two runs", "https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md", "shardproof-diff.pyz"
+    ],
     actions: [
       `- uses: bojieitsit/shardproof@${release}\n  with:\n    plan: plan.json\n    shards: 2\n    results: |\n      first.json\n      second.json\n    strict: true`,
       "Add this step after downloading the Xcode plan and both job reports. Keep the original test jobs required.",

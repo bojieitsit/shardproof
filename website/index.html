@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shardproof — Check Xcode, pytest and JUnit XML reports</title>
-  <meta name="description" content="Compare Xcode test plans before a run. Find missing and duplicate tests across Xcode and pytest jobs, including existing JUnit XML reports.">
+  <meta name="description" content="Find missing and newly skipped tests between two Xcode or JUnit runs. Compare Xcode test plans and catch duplicates across pytest and Xcode jobs.">
   <meta name="theme-color" content="#0c141e">
   <meta property="og:title" content="Shardproof — Every test. Exactly once.">
-  <meta property="og:description" content="Catch missing and duplicate tests even when all your Xcode or pytest jobs pass. Review Xcode test plan changes before running CI.">
+  <meta property="og:description" content="Catch missing and duplicate tests even when CI passes. Compare Xcode or JUnit reports between runs, even with one job.">
   <meta property="og:image" content="https://bojieitsit.github.io/shardproof/social-preview.png">
   <meta property="og:url" content="https://bojieitsit.github.io/shardproof/">
   <meta property="og:type" content="website">
@@ -36,7 +36,7 @@
   <header id="top">
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
-      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b6" aria-label="v0.1.0b6 release notes">v0.1.0b6</a>
+      <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b7" aria-label="v0.1.0b7 release notes">v0.1.0b7</a>
       <div class="navlinks">
         <a href="#demo">Demo</a>
         <a href="#examples">Examples</a>
@@ -50,7 +50,7 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Compare <a href="#install" data-check="plans">Xcode test plans</a> before a run or check <a href="#install" data-check="junit">JUnit XML reports</a> afterward.</p>
+        <p>Catch missing and duplicate tests across Xcode and pytest jobs. Check <a href="#install" data-check="plans">Xcode test plans</a> or <a href="#install" data-check="junit">JUnit XML reports</a>. Only one CI job? <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md">Compare two runs</a> to see which tests disappeared.</p>
         <div class="cta">
           <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
@@ -234,7 +234,7 @@
         <h2 id="start-title">Run it locally</h2>
         <p id="install-detail" aria-live="polite">Replay a recorded SnapKit run on macOS with Homebrew. No app changes required.</p>
         <a id="guide" class="guide" href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md">Xcode guide <svg aria-hidden="true"><use href="#external"/></svg></a>
-        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b6/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
+        <a id="download" class="guide" href="https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b7/shardproof-xcode.pyz">Download shardproof-xcode.pyz</a>
         <button type="button" id="switch-example" class="guide" hidden></button>
       </div>
       <div class="terminal">
@@ -244,6 +244,7 @@
             <button type="button" data-env="plans" aria-pressed="false">Test plans</button>
             <button type="button" data-env="pytest" aria-pressed="false">pytest</button>
             <button type="button" data-env="junit" aria-pressed="false">JUnit XML</button>
+            <button type="button" data-env="diff" aria-pressed="false">Run diff</button>
             <button type="button" data-env="actions" aria-pressed="false">GitHub Actions</button>
           </div>
           <button id="copy-code" aria-label="Copy commands" title="Copy commands" type="button" hidden><svg aria-hidden="true"><use href="#copy"/></svg></button>
@@ -257,6 +258,7 @@ shardproof-xcode --demo</code></pre>
         <div id="results-cli" class="cli-note" hidden>Use the full test list from <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#check-your-project">xcodebuild -enumerate-tests</a> and one result bundle per job. A .xctestplan file cannot replace plan.json.</div>
         <div id="collection-cli" class="cli-note" hidden>Need collected.txt? Collect the suite once without splitting it. Match both jobs’ revision, environment and shared filters. Keep pytest’s default XML names.<code>python -m pytest --collect-only -q --color=no --disable-warnings &gt; collected.txt</code></div>
         <div id="junit-cli" class="cli-note" hidden>XML alone cannot reveal tests missing from every job. <a href="#install" data-check="pytest">Compare with a pytest collection</a> to check for missing tests too.</div>
+        <div id="diff-cli" class="cli-note" hidden>For Xcode, use <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#compare-xcode-results">two result bundles or exported JSON files</a>. Review renames and filter changes before enabling --strict.</div>
         <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
       </div>
     </section>

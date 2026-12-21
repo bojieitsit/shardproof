@@ -396,9 +396,8 @@ footer .brand { margin-right: auto; font-size: 1.18rem }
   footer .brand { width: 100%; margin-bottom: 9px }
 }
 @media (max-width: 525px) {
-  .options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 1; margin-right: 10px }
-  .options button { grid-column: span 2; min-height: 40px; padding: 6px 3px }
-  .options button:nth-child(n+4) { grid-column: span 3 }
+  .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; margin-right: 10px }
+  .options button { min-height: 40px; padding: 6px 3px }
 }
 @media (max-width: 370px) {
   .version { display: none }
