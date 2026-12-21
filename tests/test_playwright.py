@@ -7,6 +7,7 @@ import pytest
 
 from pytest_shardproof.diff import compare_runs
 from pytest_shardproof.playwright import verify_playwright
+from pytest_shardproof.playwright_selection import verify_lists
 from pytest_shardproof.render import markdown, terminal
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,8 @@ BASE = REPORTS / "base.json"
 CURRENT = REPORTS / "current.json"
 FIRST = REPORTS / "first.json"
 SECOND = REPORTS / "second.json"
+LIST_1 = REPORTS / "list-1.json"
+LIST_2 = REPORTS / "list-2.json"
 
 
 def updated(tmp_path, source, **config):
@@ -35,6 +38,85 @@ def test_playwright_native_ids_distinguish_retries_from_overlap(tmp_path):
     assert not report.repeats
     assert "offers a refund" in terminal(report, runner="Playwright")
     assert "offers a refund" not in markdown(report, runner="Playwright")
+
+
+def test_list_overlap_uses_native_shard_numbers(tmp_path):
+    other = updated(
+        tmp_path, LIST_1, shard={"current": 2, "total": 2}, argv=["test", "--list"]
+    )
+    result = verify_lists(PLAN, 2, [other, LIST_1])
+    assert result.status == "mismatch"
+    detail = result.detail()
+    assert len(detail["duplicates"]) == len(detail["unselected"]) == 5
+    assert all(item["shards"] == [1, 2] for item in detail["duplicates"])
+    assert "offers a refund" in result.render(show_ids=True)
+    assert "offers a refund" not in result.render(markdown=True, show_ids=True)
+    assert "cart.spec.js" not in result.render()
+    assert verify_playwright(PLAN, 2, [LIST_1, LIST_2]).status == "incomplete"
+    assert compare_runs("playwright", [PLAN], [LIST_1]).status == "incomplete"
+
+
+def test_unscheduled_shards_matter_even_when_all_ids_are_selected(tmp_path):
+    paths = [
+        updated(tmp_path, source, shard={"current": i, "total": 3}, argv=["--list"])
+        for i, source in enumerate((LIST_1, LIST_2), 1)
+    ]
+    result = verify_lists(PLAN, 2, paths)
+    assert result.status == "mismatch" and result.unselected == []
+    assert result.unscheduled_shards == [3]
+    assert "--shard=N/3" in result.render()
+    incomplete = verify_lists(PLAN, 3, paths)
+    assert incomplete.status == "incomplete"
+    assert incomplete.unselected is None and incomplete.unscheduled_shards is None
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"version": "1.58.2"},
+        {"filteredProjects": [{"name": "webkit"}]},
+        {"shard": None},
+        {"shard": {"current": 2, "total": 3}},
+        {"shard": {"current": 2, "total": 10001}},
+        {"argv": ["test", "--shard=2/2"]},
+        {"reporter": [["json", {"onlyFailures": True}]]},
+    ],
+)
+def test_incompatible_list_keeps_selection_unknown(tmp_path, config):
+    other = updated(tmp_path, LIST_2, **config)
+    result = verify_lists(PLAN, 2, [LIST_1, other])
+    assert result.status == "incomplete"
+    assert result.unselected is result.duplicates is result.unexpected is None
+    assert result.detail()["unique"] is None
+    assert "unknown" in result.render()
+
+
+def test_legacy_lists_without_argv_can_have_an_empty_shard(tmp_path):
+    paths = []
+    for i, source in enumerate((PLAN, PLAN, LIST_2)):
+        data = json.loads(source.read_text(encoding="utf-8"))
+        del data["config"]["argv"]
+        del data["config"]["filteredProjects"]
+        data["config"]["version"] = "1.58.2"
+        if i:
+            data["config"]["shard"] = {"current": i, "total": 2}
+        if i == 2:
+            data["suites"] = []
+            data["stats"]["skipped"] = 0
+        path = tmp_path / f"legacy-{i}.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        paths.append(path)
+    assert verify_lists(paths[0], 2, paths[1:]).status == "passed"
+    assert verify_lists(paths[0], 2, paths[:2]).status == "incomplete"
+
+
+def test_list_mode_validates_attempts_even_without_argv(tmp_path):
+    executed = updated(tmp_path, FIRST, argv=None)
+    assert verify_lists(PLAN, 2, [executed, LIST_2]).status == "incomplete"
+    with pytest.raises(ValueError, match="without sharding"):
+        verify_lists(LIST_1, 2, [LIST_1, LIST_2])
+    with pytest.raises(ValueError, match="Cannot read Playwright plan"):
+        verify_lists(tmp_path / "private", 2, [LIST_1, LIST_2])
 
 
 @pytest.mark.parametrize(
@@ -134,6 +216,14 @@ def test_playwright_standalone(tmp_path):
     assert "warning" not in run(*args, "--reports", "private-*.json", code=2).lower()
     assert "unknown" in table.read_text()
     assert "private" not in run(*args, "--reports", "private-*.json", code=2)
+    preflight = [archive, "--plan", PLAN, "--shards", "2", "--lists", LIST_1]
+    assert "selection: PASSED" in run(*preflight, "--lists", LIST_2, "--strict")
+    assert "unknown" in run(*preflight, LIST_2, "private-*.json", code=2)
+    run(*preflight, "--reports", SECOND, code=2)
+    local = tmp_path / "local.json"
+    local.write_bytes(LIST_2.read_bytes())
+    run(*preflight, local, "--json", local, code=2)
+    assert local.read_bytes() == LIST_2.read_bytes()
     assert "MISMATCH" in run(
         "dist/shardproof-diff.pyz",
         "playwright",

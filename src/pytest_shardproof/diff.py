@@ -17,8 +17,8 @@ from .output import (
     summary_exit,
     summary_options,
 )
-from .playwright import PROFILE_ERROR, accept_shard
-from .playwright_report import read_playwright
+from .playwright import accept_shard
+from .playwright_report import PROFILE_ERROR, read_playwright
 from .xcode import read_result
 
 

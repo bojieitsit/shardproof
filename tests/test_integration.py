@@ -72,6 +72,49 @@ def run(project: Path, *args: str, code: int = 0) -> None:
     assert result.returncode == code, f"{args}\n{result.stdout}"
 
 
+def test_playwright_list_checks_the_scheduled_jobs(project: Path) -> None:
+    reports = Path(__file__).resolve().parents[1] / "examples/playwright/reports"
+    args = (
+        "shardproof",
+        "playwright",
+        "--plan",
+        str(reports / "list.json"),
+        "--shards",
+        "2",
+        "--json",
+        "selection.json",
+        "--markdown",
+        "summary.md",
+    )
+    for i in (1, 2):
+        data = json.loads((reports / f"list-{i}.json").read_text(encoding="utf-8"))
+        data["config"]["shard"]["total"] = 6
+        data["config"]["argv"][-1] = f"--shard={i}/6"
+        if i == 2:
+            data["suites"] = []
+            data["stats"]["skipped"] = 0
+        (project / f"job-{i}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    run(project, *args, "--lists", "job-*.json")
+    run(project, *args, "--list", "job-2.json", "job-1.json", "--strict", code=1)
+    detail = project / "selection.json"
+    result = json.loads(detail.read_text(encoding="utf-8"))
+    assert result["format"] == "shardproof.playwright.selection.v1"
+    assert result["status"] == "mismatch"
+    assert result["expected"] == 10 and result["unique"] == 5
+    assert result["unscheduled_shards"] == [3, 4, 5, 6]
+    assert ["webkit", "cart.spec.js", "offers a refund"] in result["unselected"]
+    assert "outcomes" not in result and "recorded" not in result
+    table = (project / "summary.md").read_text(encoding="utf-8")
+    assert "Playwright selection: MISMATCH" in table
+    assert "offers a refund" not in table and "Recorded attempts" not in table
+
+    run(project, *args, "--lists", "job-1.json", code=2)
+    assert json.loads(detail.read_text(encoding="utf-8"))["unselected"] is None
+    run(project, *args, "--lists", str(reports / "list-*.json"), "--strict")
+    assert json.loads(detail.read_text(encoding="utf-8"))["status"] == "passed"
+
+
 def test_diff_two_green_single_job_runs(project: Path) -> None:
     source = project / "test_cart.py"
     source.write_text(

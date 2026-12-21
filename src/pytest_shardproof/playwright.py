@@ -6,12 +6,16 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from . import __version__
-from .artifacts import report_paths
-from .output import prepare_summaries, publish_summary, summary_options
-from .playwright_report import PlaywrightReport, read_playwright
+from .artifacts import report_paths, write_json, write_text
+from .output import prepare_summaries, publish_summary, summary_exit, summary_options
+from .playwright_report import (
+    PROFILE_ERROR,
+    PlaywrightReport,
+    read_inventory,
+    read_playwright,
+)
+from .playwright_selection import verify_lists
 from .verify import Summary, summarize
-
-PROFILE_ERROR = "Different Playwright version, projects or browsers"
 
 
 def accept_shard(
@@ -31,12 +35,7 @@ def accept_shard(
 def verify_playwright(
     plan: Path, shards: int, results: list[Path], *, unmatched: bool = False
 ) -> Summary:
-    if not 1 <= shards <= 10000:
-        raise ValueError("Expected 1 to 10000 shards")
-    try:
-        inventory = read_playwright(plan, plan=True)
-    except (OSError, RecursionError) as error:
-        raise ValueError("Cannot read Playwright plan") from error
+    inventory = read_inventory(plan, shards)
     errors = ["Unmatched Playwright report path or pattern"] if unmatched else []
     hits = defaultdict(list)
     outcomes = Counter()
@@ -61,11 +60,20 @@ def verify_playwright(
 
 
 def check_playwright(args: argparse.Namespace) -> int:
-    paths, errors = report_paths(args.reports, recursive=True)
+    patterns = args.lists or args.reports
+    paths, errors = report_paths(patterns, recursive=True)
     inputs = [args.plan, *paths]
     if errors:
-        inputs.extend(Path(item) for item in args.reports)
+        inputs.extend(Path(item) for item in patterns)
     prepare_summaries(inputs, args.json, args.markdown)
+    if args.lists:
+        selection = verify_lists(args.plan, args.shards, paths, unmatched=bool(errors))
+        print(selection.render(show_ids=not args.summary_only))
+        if args.json:
+            write_json(args.json, selection.detail())
+        if args.markdown:
+            write_text(args.markdown, selection.render(markdown=True))
+        return summary_exit(selection.status, args.strict)
     result = verify_playwright(args.plan, args.shards, paths, unmatched=bool(errors))
     return publish_summary(args, result, "Playwright")
 
@@ -81,9 +89,17 @@ def configure_playwright(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--shards", required=True, type=int, help="Expected number of test jobs."
     )
-    parser.add_argument(
+    jobs = parser.add_mutually_exclusive_group(required=True)
+    jobs.add_argument(
+        "--lists",
+        "--list",
+        action="extend",
+        nargs="+",
+        metavar="LIST",
+        help="Check selection before execution with one --list --shard JSON file per scheduled job. Accepts paths or quoted globs.",
+    )
+    jobs.add_argument(
         "--reports",
-        required=True,
         action="extend",
         nargs="+",
         metavar="REPORT",
@@ -96,7 +112,7 @@ def configure_playwright(parser: argparse.ArgumentParser) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof-playwright",
-        description="Check Playwright JSON reports against a complete test list.",
+        description="Check Playwright shard lists or execution reports against a complete test list.",
     )
     configure_playwright(parser)
     try:

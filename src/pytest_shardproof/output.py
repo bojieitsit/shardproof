@@ -25,6 +25,10 @@ PLAN_FORMAT = "shardproof.xcode.plan.v1"
 PLAN_FOOTER = (
     "Plan selections describe what Xcode should run. Check results to verify execution."
 )
+SELECTION_FORMAT = "shardproof.playwright.selection.v1"
+SELECTION_FOOTER = (
+    "Playwright lists show selection only. Check execution reports to verify what ran."
+)
 JUNIT_FORMAT = "shardproof.junit.v1"
 JUNIT_FOOTER = "JUnit reports alone cannot reveal tests missing from every job."
 JUNIT_PYTEST_FORMAT = "shardproof.junit.pytest.v1"
@@ -68,6 +72,7 @@ def prepare_summaries(
                 SUMMARY_FORMAT,
                 DIFF_FORMAT,
                 PLAN_FORMAT,
+                SELECTION_FORMAT,
                 JUNIT_FORMAT,
                 JUNIT_PYTEST_FORMAT,
             )
@@ -89,6 +94,10 @@ def prepare_summaries(
             owned = owned or (
                 text.startswith("## Shardproof\n\n**Xcode plan: ")
                 and text.endswith(PLAN_FOOTER + "\n")
+            )
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**Playwright selection: ")
+                and text.endswith(SELECTION_FOOTER + "\n")
             )
             owned = owned or (
                 text.startswith("## Shardproof\n\n**JUnit overlap: ")

@@ -7,6 +7,8 @@ from pathlib import Path
 
 from .artifacts import parse_object
 
+PROFILE_ERROR = "Different Playwright version, projects or browsers"
+
 
 @dataclass(frozen=True)
 class PlaywrightReport:
@@ -32,15 +34,21 @@ def _text(value: object, *, empty: bool = False) -> str:
     return value
 
 
-def _config(report: dict, plan: bool) -> dict:
+def _config(report: dict, listing: bool) -> dict:
     config = report.get("config")
     if not isinstance(config, dict) or "shard" not in config:
         raise ValueError("Incomplete Playwright configuration")
     argv = config.get("argv")
-    if argv is not None and (not isinstance(argv, list) or ("--list" in argv) != plan):
-        raise ValueError("Expected a Playwright --list plan and execution reports")
+    if argv is not None and (
+        not isinstance(argv, list)
+        or not all(isinstance(arg, str) for arg in argv)
+        or ("--list" in argv) != listing
+    ):
+        if listing:
+            raise ValueError("Expected a Playwright --list report")
+        raise ValueError("Expected a Playwright execution report")
     reporters = config.get("reporter", [])
-    if not plan and isinstance(reporters, list):
+    if isinstance(reporters, list):
         for item in reporters:
             if not isinstance(item, list) or len(item) != 2 or item[0] != "json":
                 continue
@@ -95,12 +103,10 @@ def _profile(config: dict, projects: dict[str, str]) -> tuple:
     )
 
 
-def _shard(config: dict, plan: bool) -> tuple[int, int] | None:
+def _shard(config: dict) -> tuple[int, int] | None:
     shard = config["shard"]
     if shard is None:
         return None
-    if plan:
-        raise ValueError("Generate the Playwright plan without sharding")
     if isinstance(shard, dict):
         current, total = shard.get("current"), shard.get("total")
         if type(current) is int and type(total) is int and 1 <= current <= total:
@@ -108,12 +114,12 @@ def _shard(config: dict, plan: bool) -> tuple[int, int] | None:
     raise ValueError("Invalid Playwright shard")
 
 
-def _outcome(case: dict, plan: bool) -> str:
+def _outcome(case: dict, listing: bool) -> str:
     expected, status = case.get("expectedStatus"), case.get("status")
     if expected not in ("passed", "failed", "skipped"):
         raise ValueError("Invalid Playwright expected status")
     results = _objects(case.get("results"))
-    if plan:
+    if listing:
         if results or status != "skipped":
             raise ValueError("Expected a Playwright --list report")
         return "planned"
@@ -163,7 +169,7 @@ def _specs(suite: dict, titles: tuple[str, ...] = ()):
         yield from _specs(child, (*titles, name) if name else titles)
 
 
-def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
+def _read(path: Path, *, listing: bool) -> PlaywrightReport:
     if not path.is_file():
         raise OSError("Expected a regular Playwright report file")
     try:
@@ -172,10 +178,10 @@ def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
         raise ValueError("Invalid Playwright JSON") from None
     if report.get("errors") != []:
         raise ValueError("Missing or nonempty Playwright errors array")
-    config = _config(report, plan)
+    config = _config(report, listing)
     projects = _projects(config)
     profile = _profile(config, projects)
-    shard = _shard(config, plan)
+    shard = _shard(config)
     cases = {}
     counts = Counter()
     attempts = 0
@@ -190,7 +196,7 @@ def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
             )
             if key in cases:
                 raise ValueError("Duplicate Playwright test ID")
-            cases[key] = _outcome(case, plan)
+            cases[key] = _outcome(case, listing)
             counts[case["status"]] += 1
             attempts += len(case["results"])
     if not cases and shard is None:
@@ -202,3 +208,31 @@ def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
     ):
         raise ValueError("Playwright stats disagree with test outcomes")
     return PlaywrightReport(profile, shard, cases, attempts)
+
+
+def read_playwright(path: Path, *, plan: bool = False) -> PlaywrightReport:
+    report = _read(path, listing=plan)
+    if plan and report.shard is not None:
+        raise ValueError("Generate the Playwright plan without sharding")
+    return report
+
+
+def read_inventory(plan: Path, shards: int) -> PlaywrightReport:
+    if not 1 <= shards <= 10000:
+        raise ValueError("Expected 1 to 10000 shards")
+    try:
+        return read_playwright(plan, plan=True)
+    except (OSError, RecursionError) as error:
+        raise ValueError("Cannot read Playwright plan") from error
+
+
+def read_shard_list(path: Path, profile: tuple) -> tuple[int, int, dict[str, str]]:
+    report = _read(path, listing=True)
+    if report.profile != profile:
+        raise ValueError(PROFILE_ERROR)
+    if report.shard is None:
+        raise ValueError("Generate each job list with --list and --shard")
+    current, total = report.shard
+    if total > 10000:
+        raise ValueError("Expected at most 10000 Playwright shards")
+    return current, total, report.cases

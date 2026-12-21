@@ -133,7 +133,8 @@ def main() -> int:
     configure_junit(junit)
     configure_playwright(
         sub.add_parser(
-            "playwright", help="Check Playwright JSON reports against a test list."
+            "playwright",
+            help="Check Playwright shard lists or execution reports against a test list.",
         )
     )
     xcode = sub.add_parser(

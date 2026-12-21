@@ -26,7 +26,10 @@ inputs:
     description: Flat or hierarchical JSON enumeration from xcodebuild. Use with shards and results for Xcode.
     required: false
   playwright-plan:
-    description: Unsharded Playwright JSON from playwright test --list --reporter=json. Use with shards and results.
+    description: Unsharded Playwright JSON from playwright test --list --reporter=json. Use with shards and either playwright-lists or results.
+    required: false
+  playwright-lists:
+    description: One Playwright --list --reporter=json path per job, in any order. Check selection before running tests.
     required: false
   shards:
     description: Expected number of independent test jobs. Required with plan or playwright-plan.
@@ -35,7 +38,7 @@ inputs:
     description: One path per line. Use Playwright JSON in any order or Xcode .xcresult bundles or exported JSON in shard order.
     required: false
   strict:
-    description: Fail on missing or newly skipped tests, removed selectors or a distribution mismatch. Incomplete evidence always fails.
+    description: Fail on any selection, distribution or comparison mismatch. Incomplete evidence always fails.
     default: "false"
   summary-only:
     description: Hide individual test IDs in the log. The job summary always omits them.
@@ -71,6 +74,7 @@ runs:
         CURRENT_PLAN: ${{ inputs.current-plan }}
         PLAN: ${{ inputs.plan }}
         PLAYWRIGHT_PLAN: ${{ inputs.playwright-plan }}
+        PLAYWRIGHT_LISTS: ${{ inputs.playwright-lists }}
         SHARDS: ${{ inputs.shards }}
         RESULTS: ${{ inputs.results }}
         STRICT: ${{ inputs.strict }}

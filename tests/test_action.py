@@ -15,6 +15,11 @@ PLAYWRIGHT_JOBS = {
     "shards": "2",
     "results": f"{PLAYWRIGHT / 'first.json'}\n{PLAYWRIGHT / 'second.json'}",
 }
+PLAYWRIGHT_LISTS = {
+    "playwright-plan": str(PLAYWRIGHT / "list.json"),
+    "shards": "2",
+    "playwright-lists": f"{PLAYWRIGHT / 'list-2.json'}\n{PLAYWRIGHT / 'list-1.json'}",
+}
 PLANS = {"base-plan": "Old Plan.xctestplan", "current-plan": "New Plan.xctestplan"}
 RUNS = {
     "compare": "junit",
@@ -41,6 +46,7 @@ def run_action(
     for key, default in {
         "plan": "",
         "playwright-plan": "",
+        "playwright-lists": "",
         "shards": "",
         "results": "",
         "base-plan": "",
@@ -256,6 +262,13 @@ def test_action_cannot_compare_exclusions(tmp_path: Path) -> None:
         {**PLAYWRIGHT_JOBS, "playwright-plan": "  "},
         {**PLAYWRIGHT_JOBS, "shards": ""},
         {**PLAYWRIGHT_JOBS, "results": ""},
+        {**PLAYWRIGHT_LISTS, **PLAYWRIGHT_JOBS},
+        {**PLAYWRIGHT_LISTS, **RUNS},
+        {**PLAYWRIGHT_LISTS, **PLANS},
+        {**PLAYWRIGHT_LISTS, "playwright-plan": "", "plan": "xcode.json"},
+        {**PLAYWRIGHT_LISTS, "playwright-plan": ""},
+        {**PLAYWRIGHT_LISTS, "shards": ""},
+        {**PLAYWRIGHT_LISTS, "playwright-lists": "  "},
     ],
 )
 def test_action_requires_one_complete_mode(tmp_path: Path, inputs: dict) -> None:
@@ -285,6 +298,47 @@ def test_action_verifies_playwright_shards(tmp_path):
     assert "Playwright outcomes" in log and "Playwright outcomes" in summary
     assert "| Unique tests | 10 |" in summary and "| Missing tests | 0 |" in summary
     assert "pytest" not in summary and "cart.spec.js" not in log + summary
+
+
+def test_action_checks_playwright_selection_before_execution(tmp_path):
+    log, summary = run_action(tmp_path, PLAYWRIGHT_LISTS, "passed", 0)
+    assert "Playwright selection: PASSED" in summary
+    assert "| Unique selected IDs | 10 |" in summary
+    assert "Playwright outcomes" not in log + summary
+    assert "cart.spec.js" not in log + summary and "::warning::" not in log
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_action_detects_changed_playwright_selection_at_equal_counts(tmp_path, strict):
+    report = json.loads((PLAYWRIGHT / "list-2.json").read_text(encoding="utf-8"))
+    report["suites"][0]["specs"][0]["title"] = "checks a new discount"
+    (tmp_path / "second job.json").write_text(json.dumps(report), encoding="utf-8")
+    inputs = {
+        **PLAYWRIGHT_LISTS,
+        "playwright-lists": f"{PLAYWRIGHT / 'list-1.json'}\r\nsecond job.json\r\n",
+        "strict": str(strict).lower(),
+        "summary-only": str(not strict).lower(),
+    }
+    log, summary = run_action(tmp_path, inputs, "mismatch", int(strict))
+    assert ("::warning::" in log) == (not strict)
+    assert ("checks a new discount" in log) == strict
+    assert "| Unselected IDs | 1 |" in summary and "| Unexpected IDs | 1 |" in summary
+    assert "checks a new discount" not in summary and "cart.spec.js" not in summary
+
+
+@pytest.mark.parametrize(
+    "lists",
+    [
+        str(PLAYWRIGHT / "list-1.json"),
+        f"{PLAYWRIGHT / 'list-1.json'}\n{PLAYWRIGHT / 'list-1.json'}",
+        PLAYWRIGHT_JOBS["results"],
+    ],
+)
+def test_action_requires_one_playwright_list_per_job(tmp_path, lists):
+    inputs = {**PLAYWRIGHT_LISTS, "playwright-lists": lists}
+    log, summary = run_action(tmp_path, inputs, "incomplete", 2)
+    assert "| Unselected IDs | unknown |" in summary
+    assert "INCOMPLETE" in summary and "cart.spec.js" not in log + summary
 
 
 def test_action_requires_all_playwright_shards(tmp_path):

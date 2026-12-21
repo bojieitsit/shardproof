@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .diff import compare_runs
 from .playwright import verify_playwright
+from .playwright_selection import verify_lists
 from .render import markdown, terminal
 from .xcode import verify_xcode
 from .xcode_plan import compare_plans, plan_markdown, plan_terminal
@@ -79,6 +80,11 @@ def verify(show_ids: bool) -> Verdict:
     plan = xcode_plan or playwright_plan
     shards = os.environ["SHARDS"]
     results = os.environ["RESULTS"]
+    lists = os.environ["PLAYWRIGHT_LISTS"]
+    if lists and (results or not playwright_plan):
+        raise ValueError(
+            "Use playwright-lists with playwright-plan and shards, without results"
+        )
     allow_mismatch = flag("ALLOW_COUNT_MISMATCH")
     run_inputs = ("COMPARE", "BASE_REPORTS", "CURRENT_REPORTS", "REPORTS_PER_RUN")
     if allow_mismatch or any(os.environ[key] for key in run_inputs):
@@ -97,14 +103,22 @@ def verify(show_ids: bool) -> Verdict:
             plan_markdown(comparison),
             "removed Xcode test selectors",
         )
-    reports = paths(results)
+    reports = paths(lists or results)
     if not plan.strip() or not shards or not reports:
         raise ValueError(
-            "Compare two runs or Xcode plans, or provide shards and results "
-            "with either plan or playwright-plan"
+            "Provide plan or playwright-plan, shards and results. "
+            "For Playwright selection, supply playwright-lists instead of results."
         )
     if not shards.isdecimal():
         raise ValueError("Provide a positive shard count")
+    if lists:
+        selection = verify_lists(Path(plan), int(shards), reports)
+        return Verdict(
+            selection.status,
+            selection.render(show_ids=show_ids),
+            selection.render(markdown=True),
+            "a Playwright test selection mismatch",
+        )
     if playwright_plan:
         runner, check = "Playwright", verify_playwright
     else:

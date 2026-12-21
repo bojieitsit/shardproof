@@ -24,18 +24,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run the cart example in Chromium
+      - name: List the Chromium suite and both shards
         working-directory: examples/playwright
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --only-shell chromium
           mkdir raw
+          npx playwright test --project=chromium --list --reporter=json > raw/list.json
+          for shard in 1 2; do
+            npx playwright test --project=chromium --list --reporter=json --shard="$shard/2" > "raw/list-$shard.json"
+          done
+
+      - name: Check selection before installing Chromium
+        uses: ./
+        with:
+          playwright-plan: examples/playwright/raw/list.json
+          shards: 2
+          playwright-lists: |
+            examples/playwright/raw/list-1.json
+            examples/playwright/raw/list-2.json
+          strict: true
+
+      - name: Run the cart example in Chromium
+        working-directory: examples/playwright
+        run: |
+          npx playwright install --only-shell chromium
           run_report() {
             local name="$1"
             shift
             PLAYWRIGHT_JSON_OUTPUT_NAME="raw/$name.json" npx playwright test --project=chromium --reporter=json "$@"
           }
-          run_report list --list
           run_report first --shard=1/2
           run_report second --shard=2/2
           run_report base

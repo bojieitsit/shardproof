@@ -17,7 +17,7 @@ def build(output: Path, runner: str) -> None:
     if runner == "junit":
         modules += ("junit_plan",)
     if runner in ("playwright", "diff"):
-        modules += ("playwright_report",)
+        modules += ("playwright_report", "playwright_selection")
     if runner == "diff":
         modules += ("playwright",)
         modules += ("junit", "junit_plan", "xcode", "xcode_plan")

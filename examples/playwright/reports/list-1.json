@@ -1,0 +1,152 @@
+{
+  "config": {
+    "version": "1.66.1",
+    "argv": [
+      "test",
+      "--list",
+      "--reporter=json",
+      "--shard=1/2"
+    ],
+    "projects": [
+      {
+        "id": "chromium",
+        "name": "chromium",
+        "repeatEach": 1
+      },
+      {
+        "id": "webkit",
+        "name": "webkit",
+        "repeatEach": 1
+      }
+    ],
+    "filteredProjects": [
+      {
+        "name": "chromium",
+        "__projectId": "chromium",
+        "use": {
+          "browserName": "chromium"
+        }
+      },
+      {
+        "name": "webkit",
+        "__projectId": "webkit",
+        "use": {
+          "browserName": "webkit"
+        }
+      }
+    ],
+    "shard": {
+      "current": 1,
+      "total": 2
+    }
+  },
+  "suites": [
+    {
+      "title": "cart.spec.js",
+      "file": "cart.spec.js",
+      "specs": [
+        {
+          "id": "ceb0bea1dd12be5aadb7-ca6651eb3979ac1f400e",
+          "file": "cart.spec.js",
+          "title": "offers a refund",
+          "line": 12,
+          "column": 1,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "projectId": "chromium",
+              "status": "skipped",
+              "expectedStatus": "passed",
+              "results": []
+            }
+          ]
+        },
+        {
+          "id": "ceb0bea1dd12be5aadb7-88d107797cc66dc30bbb",
+          "file": "cart.spec.js",
+          "title": "succeeds on retry",
+          "line": 17,
+          "column": 1,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "projectId": "chromium",
+              "status": "skipped",
+              "expectedStatus": "passed",
+              "results": []
+            }
+          ]
+        },
+        {
+          "id": "ceb0bea1dd12be5aadb7-4d1b24f98ed35c5124ee",
+          "file": "cart.spec.js",
+          "title": "redeems a gift card",
+          "line": 23,
+          "column": 6,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "projectId": "chromium",
+              "status": "skipped",
+              "expectedStatus": "skipped",
+              "results": []
+            }
+          ]
+        }
+      ],
+      "suites": [
+        {
+          "title": "guest",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-96be0d6382a445fecceb",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "projectId": "chromium",
+                  "status": "skipped",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "member",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-c5a277f4982f4a504119",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "projectId": "chromium",
+                  "status": "skipped",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "expected": 0,
+    "skipped": 5,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

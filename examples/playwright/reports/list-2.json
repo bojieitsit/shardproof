@@ -1,0 +1,152 @@
+{
+  "config": {
+    "version": "1.66.1",
+    "argv": [
+      "test",
+      "--list",
+      "--reporter=json",
+      "--shard=2/2"
+    ],
+    "projects": [
+      {
+        "id": "chromium",
+        "name": "chromium",
+        "repeatEach": 1
+      },
+      {
+        "id": "webkit",
+        "name": "webkit",
+        "repeatEach": 1
+      }
+    ],
+    "filteredProjects": [
+      {
+        "name": "chromium",
+        "__projectId": "chromium",
+        "use": {
+          "browserName": "chromium"
+        }
+      },
+      {
+        "name": "webkit",
+        "__projectId": "webkit",
+        "use": {
+          "browserName": "webkit"
+        }
+      }
+    ],
+    "shard": {
+      "current": 2,
+      "total": 2
+    }
+  },
+  "suites": [
+    {
+      "title": "cart.spec.js",
+      "file": "cart.spec.js",
+      "specs": [
+        {
+          "id": "ceb0bea1dd12be5aadb7-ce1b6e2d27421dd6ffc5",
+          "file": "cart.spec.js",
+          "title": "offers a refund",
+          "line": 12,
+          "column": 1,
+          "tests": [
+            {
+              "projectName": "webkit",
+              "projectId": "webkit",
+              "status": "skipped",
+              "expectedStatus": "passed",
+              "results": []
+            }
+          ]
+        },
+        {
+          "id": "ceb0bea1dd12be5aadb7-1886fd1245a50f0dfdff",
+          "file": "cart.spec.js",
+          "title": "succeeds on retry",
+          "line": 17,
+          "column": 1,
+          "tests": [
+            {
+              "projectName": "webkit",
+              "projectId": "webkit",
+              "status": "skipped",
+              "expectedStatus": "passed",
+              "results": []
+            }
+          ]
+        },
+        {
+          "id": "ceb0bea1dd12be5aadb7-dc78c763c0ec96bb6156",
+          "file": "cart.spec.js",
+          "title": "redeems a gift card",
+          "line": 23,
+          "column": 6,
+          "tests": [
+            {
+              "projectName": "webkit",
+              "projectId": "webkit",
+              "status": "skipped",
+              "expectedStatus": "skipped",
+              "results": []
+            }
+          ]
+        }
+      ],
+      "suites": [
+        {
+          "title": "guest",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-d9e2a1eea5e1cff28302",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "webkit",
+                  "projectId": "webkit",
+                  "status": "skipped",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "member",
+          "file": "cart.spec.js",
+          "specs": [
+            {
+              "id": "ceb0bea1dd12be5aadb7-de8f09a606ac4832395f",
+              "file": "cart.spec.js",
+              "title": "opens the cart",
+              "line": 5,
+              "column": 5,
+              "tests": [
+                {
+                  "projectName": "webkit",
+                  "projectId": "webkit",
+                  "status": "skipped",
+                  "expectedStatus": "passed",
+                  "results": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "expected": 0,
+    "skipped": 5,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
