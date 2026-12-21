@@ -12,7 +12,7 @@ If you split tests across jobs, Shardproof also checks each planned test ID agai
 | --- | --- |
 | **Two CI runs** · one or more jobs | [Compare a pull request automatically](docs/github-actions-diff.md) · [Check JUnit, Playwright or Xcode results locally](docs/diff.md) |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-xcode.pyz) |
-| **Playwright Test** · native JSON | [Check a split](#playwright) · [Compare runs](docs/diff.md#playwright) · [GitHub Action](docs/playwright.md#github-actions) |
+| **Playwright Test** · native JSON | [Check a split](#playwright) · [Compare runs](docs/diff.md#playwright) · [GitHub Action](docs/playwright.md#github-actions) · [Public CI examples](#playwright-examples) |
 | **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/) · [DESC example](#desc-example) |
 | **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
 
@@ -58,7 +58,16 @@ shardproof playwright --plan list.json --shards 2 --reports first.json second.js
 
 In our [two-browser example](docs/playwright.md#replay-the-example), 12 attempts cover 10 distinct tests. Two tests passed on retry. Filtering out one refund test removes two IDs, one per browser. Run `shardproof diff playwright --base base.json --current current.json` to see which ones disappeared.
 
+**Before installing browsers** you can [check the CI matrix with `--list`](docs/playwright.md#check-selection-before-running-tests) on `main`. Give Shardproof the full list and one list per scheduled job. In the example, scheduling only `1/4` and `2/4` leaves 5 of 10 IDs unselected. The released beta 9 checks execution reports.
+
 [Generate the reports](docs/playwright.md#check-your-suite) · [Download the standalone checker](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b9/shardproof-playwright.pyz) · [Use the GitHub Action](docs/playwright.md#github-actions)
+
+### Playwright examples
+
+We compared public JSON reports locally with `shardproof diff playwright`.
+
+- **[Yep Anywhere](docs/field-checks.md#yep-anywhere)** had two green runs with **671 distinct IDs** each. Between the [first run](https://github.com/kzahel/yepanywhere/actions/runs/50309035609) and the [second](https://github.com/kzahel/yepanywhere/actions/runs/50344687078), two IDs disappeared and two new ones appeared. The team [rewrote the desktop and mobile tests](https://github.com/kzahel/yepanywhere/commit/ad098d494c28396010588730a12e4ee94daa2e32) for a new read-only view.
+- **[AudioRouter](docs/field-checks.md#audiorouter)** reported **1,074 distinct IDs** across four shards in both the [December 20](https://github.com/MrDesjardins/audiorouter/actions/runs/50609283288) and [December 21](https://github.com/MrDesjardins/audiorouter/actions/runs/50788110694) runs. All IDs matched, with the same 21 skips. A diff cannot detect tests missing from both runs.
 
 ## Xcode
 

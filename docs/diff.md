@@ -43,7 +43,7 @@ If a suite's declared test count differs from the number of testcase rows, the c
 
 ## Playwright
 
-Save the complete JSON reporter output for each revision. Use the same Playwright Test version and project selection. Supply execution reports on both sides. A `--list` inventory is only for [checking distribution](playwright.md).
+Save the complete JSON reporter output for each revision. Use the same Playwright Test version and project selection. Supply execution reports on both sides. Use a `--list` inventory to [check selection or distribution](playwright.md) separately.
 
 ```bash
 shardproof diff playwright --base main.json --current pr.json

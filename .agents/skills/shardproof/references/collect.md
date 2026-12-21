@@ -2,6 +2,23 @@
 
 Preserve the project's splitter, filters and original job checks. Collection can execute project hooks or build steps. Work in a trusted checkout. Share one plan across jobs and use a new set of paths per attempt.
 
+## Playwright
+
+Use the project's locked Playwright Test version. Collect a full inventory and repeat each scheduled command with `--list --reporter=json`. Preserve the actual shard fractions, shared filters and project selection. Audit separate browser matrices one browser at a time.
+
+```bash
+out=$(mktemp -d) || exit 2
+unset PLAYWRIGHT_JSON_ONLY_FAILURES
+PLAYWRIGHT_JSON_OUTPUT_NAME="$out/full.json" npx playwright test --list --reporter=json >/dev/null || exit 2
+for part in 1/2 2/2; do
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$out/job-${part%/*}.json" npx playwright test --list --reporter=json --shard="$part" >/dev/null || exit 2
+done
+shardproof playwright --plan "$out/full.json" --shards 2 --lists "$out/job-*.json" \
+  --strict --summary-only --json "$out/selection.json"
+```
+
+Keep the number of scheduled jobs independent of the denominator in the test commands. To verify execution, collect fresh reports without `--list` and supply them to `--reports`.
+
 ## Xcode
 
 On macOS, install the standalone checker if needed.

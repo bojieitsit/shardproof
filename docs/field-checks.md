@@ -79,6 +79,29 @@ shardproof diff junit --base 'baseline/*.xml' --current 'pr/*.xml' \
 
 The comparison reports 35 missing IDs, 64 additions and zero new skips. These runs came from different revisions. Review the changes before treating any missing ID as a regression.
 
+## Yep Anywhere
+
+On December 18, 2026, [run 50309035609](https://github.com/kzahel/yepanywhere/actions/runs/50309035609) and [run 50344687078](https://github.com/kzahel/yepanywhere/actions/runs/50344687078) each recorded 671 distinct IDs, including 14 skips. The [workflow](https://github.com/kzahel/yepanywhere/blob/a638138392334f0692afd9e674b6c2568c52b10c/.github/workflows/ci.yml#L435-L482) assigns files to four jobs using `--test-list`. The JSON reports lack native shard numbers, so we compared each job with its counterpart.
+
+While the artifacts are available, save `e2e-report.json` from `e2e-report-shard-3-1` in each run as `base.json` and `current.json`, respectively. Use Shardproof 0.1.0b9 or later.
+
+```bash
+shardproof diff playwright --base base.json --current current.json --strict
+```
+
+Job 3 reported **176 IDs on both sides, two missing, two added and zero newly skipped** (exit 1). The other three pairs matched. We also combined the IDs across all four jobs in each run to rule out moves between jobs. The [change to the spec](https://github.com/kzahel/yepanywhere/commit/ad098d494c28396010588730a12e4ee94daa2e32) updated both the titles and assertions for the desktop and mobile layouts. Review these changes before treating a missing ID as a regression.
+
+## AudioRouter
+
+The [December 20](https://github.com/MrDesjardins/audiorouter/actions/runs/50609283288) and [December 21](https://github.com/MrDesjardins/audiorouter/actions/runs/50788110694) runs in 2026 each uploaded [four native Playwright shards](https://github.com/MrDesjardins/audiorouter/blob/6013c6b4c2e23516b07fadb5bfd9c938fd82f1a7/.github/workflows/ci.yml#L413-L442). Extract the JSON files from `playwright-report-1` through `playwright-report-4` into `base/` for the first run and `current/` for the second.
+
+```bash
+shardproof diff playwright --reports-per-run 4 \
+  --base 'base/*.json' --current 'current/*.json' --summary-only --strict
+```
+
+The four shards reported 279, 260, 270 and 265 IDs in each run. All **1,074 distinct IDs** matched, including 1,053 passes and 21 skips. The comparison returned 0. To check for IDs absent from both runs, [compare each run with an independent test list](playwright.md#check-your-suite).
+
 ## PDFAlgoPro
 
 [This Xcode run](https://github.com/Algorythmos-AI/pdf-algo-pro/actions/runs/49746458316) includes an independent inventory and four result exports. The project already [checks its own distribution](https://github.com/Algorythmos-AI/pdf-algo-pro/blob/a3e9b772a475319603a890aff1086aa42656cd33/.github/workflows/ci.yml#L751-L770).
