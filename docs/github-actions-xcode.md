@@ -1,5 +1,7 @@
 # Verify Xcode jobs in GitHub Actions
 
+To compare two revisions, [check Xcode results from a pull request](github-actions-diff.md#use-xcode-results). The examples below cover plan changes and distribution within a single run.
+
 Use Shardproof to [review changes to a test plan](#compare-test-plans) before testing or to [check recorded results](#add-a-verification-step) after all jobs finish. To do both, use separate steps. The action needs Bash and Python 3.9+ on the runner. No pip installation or app dependency is required.
 
 ## Compare test plans

@@ -10,7 +10,7 @@ If you split tests across jobs, Shardproof also checks each planned test ID agai
 
 | Test runner or report | Get started |
 | --- | --- |
-| **Two CI runs** · one or more jobs | [Find missing and newly skipped tests](docs/diff.md) with JUnit XML or Xcode results |
+| **Two CI runs** · one or more jobs | [Compare a pull request automatically](docs/github-actions-diff.md) · [Check JUnit XML or Xcode results locally](docs/diff.md) |
 | **Xcode** · XCTest and Swift Testing | [Homebrew and demo](#xcode) · [GitHub Action](docs/github-actions-xcode.md) · [Standalone download](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b7/shardproof-xcode.pyz) |
 | **pytest** · independent CI jobs | [Try the demo](#try-the-demo) with [`pytest-shardproof`](https://pypi.org/project/pytest-shardproof/) · [DESC example](#desc-example) |
 | **JUnit XML** · existing reports | [Check for overlap offline](#junit-xml) · [Find missing tests with a pytest collection](docs/junit.md#check-a-pytest-collection) · [LiteLLM example](#litellm-example) |
@@ -32,6 +32,20 @@ python3 -IS dist/shardproof-diff.pyz junit \
 Both reports show three passes. The second report adds two IDs, loses `testRefund` and marks `testTax` as skipped. Check for intentional changes and renames before enabling `--strict`.
 
 With [pytest-shardproof 0.1.0b7](https://pypi.org/project/pytest-shardproof/0.1.0b7/) installed, use `shardproof diff junit --base main.xml --current pr.xml` or `shardproof diff xcode --base Main.xcresult --current PR.xcresult`. [See the examples and limits](docs/diff.md), including exported Xcode JSON and multiple reports per run.
+
+### Compare a pull request
+
+The **GitHub Action preview** reads two reports already on the runner. It adds a counts-only table to the job summary. Use this pinned commit for the preview. The beta 7 tag provides the CLI comparison.
+
+```yaml
+- uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+  with:
+    compare: junit
+    base-reports: base/tests.xml
+    current-reports: current/tests.xml
+```
+
+For XCTest and Swift Testing, set `compare: xcode` and supply result bundles or exported JSON. [Copy a full pull request workflow](docs/github-actions-diff.md) that runs both revisions and keeps the original test failures visible.
 
 ## Xcode
 

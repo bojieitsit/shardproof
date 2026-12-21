@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Trusted base commit or release tag to compare with the selected revision
+        required: true
+        type: string
+        default: v0.1.0b7
 
 permissions:
   contents: read
@@ -57,10 +64,62 @@ jobs:
         run: shardproof demo --all --xdist
 
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q --junitxml=dist/tests.xml
+
+      - name: Save the current Linux report
+        if: matrix.lint && github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: current-${{ github.run_attempt }}
+          path: dist/tests.xml
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Check optional subtests on pytest 8
         if: matrix.minimum
         run: |
           python -m pip install pytest-subtests==0.15.0
           python -m pytest -q tests/test_integration.py -k subtest
+
+  baseline:
+    name: Base tests on Linux
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || inputs.baseline }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install ".[dev]"
+      - run: python -m pytest -q --junitxml=dist/tests.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: base-${{ github.run_attempt }}
+          path: dist/tests.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  compare:
+    name: Compare test runs
+    needs: [test, baseline]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: base-${{ github.run_attempt }}
+          path: base
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: current-${{ github.run_attempt }}
+          path: current
+      - name: Review missing and newly skipped tests
+        uses: bojieitsit/shardproof@abf14b37852707e308aff112a6dfd93be6d6311f
+        with:
+          compare: junit
+          base-reports: base/tests.xml
+          current-reports: current/tests.xml

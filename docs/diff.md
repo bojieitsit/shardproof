@@ -2,6 +2,8 @@
 
 The number of passing tests can stay the same while an important test disappears. Compare a complete run on the base revision with a complete run of the same suite on the current revision. A single CI job on each side is enough.
 
+To run this check in CI, [compare a pull request with GitHub Actions](github-actions-diff.md).
+
 Use the same environment, reporter settings and filters. Check job completion separately. A cancelled job can leave a well-formed report containing only some of the tests. Keep the original test exit codes visible.
 
 ## Try it offline

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [Compare JUnit or Xcode results in GitHub Actions](docs/github-actions-diff.md). Review missing, newly skipped and added IDs in a counts-only job summary. The repository's own PR checks compare the base commit with the proposed merge.
+
 ## 0.1.0b7
 
 - [Compare two runs](docs/diff.md) with `shardproof diff junit` or `shardproof diff xcode`. One report per run is enough. Find IDs missing from the current reports, new skips and additions even when the total increases.
