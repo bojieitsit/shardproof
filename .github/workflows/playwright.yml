@@ -7,6 +7,7 @@ on:
       - .github/workflows/playwright.yml
       - action.yml
       - examples/playwright/**
+      - tests/*.test.mjs
       - website/**
       - scripts/build_site.py
       - src/pytest_shardproof/**
@@ -25,6 +26,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+
+      - name: Test offline workflow inspection
+        run: node --test tests/*.test.mjs
 
       - name: List the Chromium suite and both shards
         working-directory: examples/playwright
@@ -65,6 +69,7 @@ jobs:
           python3 -IS scripts/build_site.py
           python3 -IS scripts/build_playwright.py
           node examples/playwright/check-site.mjs
+          node examples/playwright/check-workflow.mjs
 
       - name: Check both shards against the full list
         uses: ./

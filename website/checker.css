@@ -1,0 +1,106 @@
+.checker { margin-bottom: clamp(44px, 6vw, 78px); padding: 28px 32px 22px }
+.checker-head, .checker-fields, .checker-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.checker-head { justify-content: space-between }
+.checker-head h2 { font-size: clamp(1.4rem, 2.2vw, 1.8rem); line-height: 1.25; letter-spacing: -.036em }
+.checker-head p { font-size: 1rem; margin-top: 6px; color: var(--soft); text-wrap: pretty }
+.checker .modes { flex: none; grid-template-columns: repeat(2, 1fr) }
+.checker-fields { margin-top: 21px; gap: 12px }
+#repo-input, #yaml-input { position: relative; flex: 1; min-width: 0 }
+#repo-input svg { position: absolute; top: 16px; left: 18px; width: 21px; height: 21px; color: var(--muted) }
+.checker input, .checker textarea {
+  color: var(--text);
+  border-radius: 10px;
+  width: 100%;
+  border: 1px solid #456076;
+  background: #091019;
+  display: block;
+  font: 500 1rem/1.6 var(--mono);
+  caret-color: var(--mint);
+}
+.checker input { height: 53px; padding: 10px 16px 10px 51px }
+.checker textarea { resize: vertical; padding: 16px; min-height: 150px; font-size: .9rem; line-height: 1.6; tab-size: 2 }
+.checker ::placeholder { color: #97aabb }
+.checker [aria-invalid=true] { border-color: var(--coral) }
+#check-run { align-self: flex-end; flex: none }
+#check-run svg { transform: none }
+#check-run:disabled { opacity: .65; transform: none }
+.checker-foot { margin-top: 10px; font-size: .9rem; color: var(--muted) }
+.checker-foot p { margin-right: auto }
+.checker-foot button { min-height: 34px; font-weight: 680; flex: none }
+#check-example, .checker a { color: var(--mint); text-decoration: underline; text-underline-offset: .22em }
+.checker-foot button:hover, .checker a:hover { color: var(--text) }
+#check-status:not(:empty) {
+  border-top: 1px solid #344757;
+  padding-top: 21px;
+  margin-top: 18px;
+  font-size: 1.25rem;
+  font-weight: 720;
+  line-height: 1.35;
+  letter-spacing: -.02em;
+}
+#check-status[data-kind=warning], .check-finding[data-kind=warning] h3 { color: var(--amber) }
+#check-status[data-kind=ok] { color: var(--mint) }
+#check-results { color: var(--soft); font-size: .97rem; overflow-wrap: anywhere }
+#check-results p { margin-top: 6px }
+#check-results .check-tally, .check-source { color: var(--muted); font: 500 .85rem/1.7 var(--mono) }
+.check-finding { padding: 0 0 0 20px; margin: 22px 0; border-left: 3px solid #566e86 }
+.check-finding[data-kind=warning] { border-color: var(--amber) }
+.check-finding h3 { font-size: 1.09rem; color: var(--text); margin: 3px 0 }
+.check-fix { color: var(--text); font-weight: 660 }
+#check-results .check-next { margin-top: 17px; font-size: .92rem }
+.check-failure { color: var(--coral) }
+.visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap }
+@media (max-width: 900px) {
+  .checker-head { align-items: start; flex-direction: column }
+  .checker-fields { margin-top: 14px }
+  .checker-foot { flex-wrap: wrap; gap: 2px 14px }
+  .checker { padding: 24px }
+  #yaml-input:not([hidden]) { flex: auto; width: 100% }
+  .checker-fields:has(#yaml-input:not([hidden])) { flex-wrap: wrap }
+}
+@media (max-width: 740px) {
+  .checker { padding: 21px 17px 15px }
+  .checker-head p { font-size: .94rem }
+  .checker .modes { width: 100% }
+  .checker-fields { flex-direction: column; align-items: stretch }
+  .checker textarea { font-size: 1rem }
+  #repo-input svg { left: 13px; top: 15px; width: 18px; height: 18px }
+  #repository { padding-left: 39px; height: 49px }
+  #check-run { width: 100% }
+  .checker-foot { margin-top: 12px; font-size: .86rem }
+  .checker-foot p { flex: 0 0 100% }
+  #check-clear { margin-left: auto }
+  .check-finding { padding-left: 12px }
+}
+@media (max-width: 380px) {
+  .cta .button { padding-inline: 12px; gap: 5px }
+  .cta svg { display: none }
+  .checker { padding-inline: 12px }
+}
+.check-files { margin: 14px 0; font-size: .9rem }
+.check-files summary { width: fit-content; color: var(--text); cursor: pointer; font-weight: 680 }
+.check-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px }
+.check-grid span {
+  display: grid;
+  place-items: center;
+  font: 500 .9rem var(--mono);
+  width: 38px;
+  height: 36px;
+  border-radius: 6px;
+}
+.check-grid .scheduled { color: var(--mint); background: #193e3d; border: 1px solid #337069 }
+.check-grid .unscheduled { color: var(--amber); border: 1px dashed #c19066 }
+.check-gap { color: var(--amber); font-size: .87rem; margin-bottom: 12px }
+#check-status { scroll-margin-top: 85px }
+@media (min-width: 741px) and (max-width: 960px) {
+  .version { display: none }
+  .navlinks { gap: 16px; white-space: nowrap }
+}
+@media (max-width: 540px) {
+  .check-grid { gap: 4px }
+  .check-grid span { width: calc((100% - 32px) / 9); height: 32px; font-size: .82rem }
+}

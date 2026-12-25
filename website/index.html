@@ -16,7 +16,9 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="checker.css">
   <script defer src="site.js"></script>
+  <script type="module" src="checker.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -24,7 +26,7 @@
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
     <symbol id="terminal" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="checkmark" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
     <symbol id="jobs" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 18 2.5 2.5 5-6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></symbol>
@@ -38,6 +40,7 @@
       <a class="brand" href="#top"><img src="mark.svg" width="31" height="31" alt="">Shardproof</a>
       <a class="version" href="https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b11" aria-label="v0.1.0b11 release notes">v0.1.0b11</a>
       <div class="navlinks">
+        <a href="#check">Check CI</a>
         <a href="#demo">Demo</a>
         <a href="#examples">Examples</a>
         <a href="#install">Install</a>
@@ -50,10 +53,10 @@
     <section class="intro" aria-labelledby="headline">
       <div class="pitch">
         <h1 id="headline">Every test.<br>Exactly once<span>.</span></h1>
-        <p>Catch missing and duplicate tests across Xcode, pytest and <a href="#playwright" data-check="playwright">Playwright</a> jobs. Check <a href="#install" data-check="plans">Xcode test plans</a> or <a href="#install" data-check="junit">JUnit XML reports</a>. Only one CI job? <a href="#install" data-check="diff">Compare two runs</a> to see which tests disappeared.</p>
+        <p>Green CI can still miss a test or run it twice. Check your GitHub Actions workflow in the browser or compare Xcode, pytest, Playwright and JUnit results locally.</p>
         <div class="cta">
-          <a class="button primary" href="#demo">Try the demo<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="button secondary" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg>Install</a>
+          <a class="button primary" href="#check">Check your CI<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button secondary" href="#demo">Try the demo</a>
         </div>
       </div>
       <svg class="illustration" xmlns="http://www.w3.org/2000/svg" width="630" height="470" viewBox="0 0 630 470" role="img" aria-label="Sixteen passing results cover fifteen tests. One tile is stacked twice and one space is empty.">
@@ -151,6 +154,40 @@
         </g>
       </svg>
     </section>
+    <section class="playground checker" id="check" aria-labelledby="checker-title">
+      <div class="checker-head">
+        <div>
+          <h2 id="checker-title">Check a GitHub Actions workflow</h2>
+          <p>Spot common Playwright and pytest sharding mistakes before running tests.</p>
+        </div>
+        <div class="modes" role="group" aria-label="Workflow source">
+          <button type="button" id="repo-mode" aria-pressed="true" aria-controls="repo-input">GitHub link</button>
+          <button type="button" id="yaml-mode" aria-pressed="false" aria-controls="yaml-input">Paste YAML</button>
+        </div>
+      </div>
+      <form id="checker-form" autocomplete="off">
+        <div class="checker-fields">
+          <div id="repo-input">
+            <label for="repository" class="visually-hidden">Public GitHub repository or workflow URL</label>
+            <svg aria-hidden="true"><use href="#github"/></svg>
+            <input id="repository" type="text" inputmode="url" aria-describedby="check-help" placeholder="https://github.com/owner/repo" autocapitalize="off" spellcheck="false">
+          </div>
+          <div id="yaml-input" hidden>
+            <label for="workflow" class="visually-hidden">GitHub Actions workflow YAML</label>
+            <textarea id="workflow" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Paste your workflow including the jobs section" aria-describedby="check-help"></textarea>
+          </div>
+          <button id="check-run" type="submit" class="button primary" disabled>Check workflow<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <div class="checker-foot">
+          <p id="check-help">Public repo or workflow link. Files come directly from GitHub. No sign-in.</p>
+          <button type="button" id="check-example">Try a broken matrix</button>
+          <button type="button" id="check-clear" hidden>Clear</button>
+        </div>
+        <noscript>Enable JavaScript to check a workflow, or <a href="#install">use the CLI</a>.</noscript>
+      </form>
+      <div id="check-status" role="status" aria-atomic="true"></div>
+      <div id="check-results" hidden></div>
+    </section>
     <section class="playground" id="demo" aria-labelledby="play-title">
       <div class="demo-header">
         <h2 id="play-title"><svg aria-hidden="true"><use href="#jobs"/></svg>Test playground</h2>
@@ -167,11 +204,11 @@
       <div class="simulation" hidden>
         <div class="shards">
           <div class="job">
-            <div class="job-label"><svg aria-hidden="true"><use href="#check"/></svg>Job 1</div>
+            <div class="job-label"><svg aria-hidden="true"><use href="#checkmark"/></svg>Job 1</div>
             <div id="first" class="tiles" role="group" aria-label="Job 1. Select a test to repeat in job 2" aria-describedby="hint"></div>
           </div>
           <div class="job">
-            <div class="job-label" id="job2"><svg aria-hidden="true"><use href="#check"/></svg>Job 2</div>
+            <div class="job-label" id="job2"><svg aria-hidden="true"><use href="#checkmark"/></svg>Job 2</div>
             <div id="second" class="tiles" role="group" aria-label="Job 2 results"></div>
           </div>
           <p class="hint" id="hint"></p>
@@ -282,7 +319,7 @@ shardproof-xcode --demo</code></pre>
         <div id="selection-cli" class="cli-note" hidden>Save the checker next to node_modules in a trusted Playwright project. Run in Bash or zsh with Python 3.9+. Discovery loads project code. Match your CI filters and environment. <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#when-every-job-lists-the-full-suite">Every job lists the full suite?</a> <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md#github-actions">Use GitHub Actions</a>.</div>
         <div id="playwright-cli" class="cli-note" hidden>Save the full Playwright Test list before sharding.<code>npx playwright test --list --reporter=json &gt; list.json</code>Use --reporter=json on each shard and save the reports as first.json and second.json. Only one job? <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Compare two Playwright runs</a>.</div>
         <div id="diff-cli" class="cli-note" hidden>You can also compare <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#compare-xcode-results">Xcode results</a> or <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md#playwright">Playwright JSON reports</a>. Review renames and filter changes before enabling --strict.</div>
-        <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md">Playwright setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md">Compare two runs</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
+        <noscript><a href="https://github.com/bojieitsit/shardproof/blob/main/docs/xcode.md#compare-test-plans">Compare Xcode test plans</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/pytest.md#try-the-demo">pytest setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/junit.md">JUnit XML setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/playwright.md">Playwright setup</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/diff.md">Compare two runs</a> · <a href="https://github.com/bojieitsit/shardproof/blob/main/docs/github-actions-xcode.md">GitHub Actions setup</a></noscript>
       </div>
     </section>
   </main>

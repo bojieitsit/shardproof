@@ -127,7 +127,7 @@ function setupPlayground(scenarios) {
   }
   change.addEventListener("click", () => show(mode === "missing" ? savedMode : mode === "clean" ? "overlap" : "clean"))
   show(mode)
-  select(".modes").hidden = false
+  select("#demo .modes").hidden = false
   select(".simulation").hidden = false
   select("#fallback").hidden = true
 }
@@ -220,7 +220,7 @@ function setupInstall() {
     pytest: [
       `python -m pip install "pytest-shardproof[parallel]==${release.slice(1)}"\nshardproof demo --all --xdist`,
       "Try a clean split, a duplicate and a lost report in a Python 3.11+ virtual environment.",
-      "pytest guide", "https://github.com/bojieitsit/shardproof#check-a-suite"
+      "pytest guide", "https://github.com/bojieitsit/shardproof/blob/main/docs/pytest.md#check-a-suite"
     ],
     collection: [
       "python3 -IS shardproof-junit.pyz \\\n  --pytest-collection collected.txt \\\n" + reports,
@@ -345,7 +345,7 @@ function setupInstall() {
     try {
       await navigator.clipboard.writeText(code)
       if (code !== commands.textContent) return
-      copy.replaceChildren(icon("check"))
+      copy.replaceChildren(icon("checkmark"))
       feedback.textContent = "Copied"
     } catch {
       if (code !== commands.textContent) return

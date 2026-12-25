@@ -9,6 +9,7 @@ body:
     attributes:
       label: What did you try?
       options:
+        - Workflow checker in the browser
         - Xcode with GitHub Actions
         - Xcode with the CLI
         - pytest
@@ -25,6 +26,7 @@ body:
       options:
         - Read the guide
         - Ran a demo
+        - Checked my own workflow in the browser
         - Tried my own tests locally
         - Tried my own tests in CI
         - Kept the check in CI
