@@ -46,6 +46,11 @@ function count(n, label) {
   return n + " " + label + (n === 1 ? "" : "s")
 }
 
+function summary(detected, checked) {
+  const found = count(detected, "shard command") + " found"
+  return detected ? found + " · " + count(checked, "split") + " resolved" : found
+}
+
 function reset() {
   request?.abort()
   request = null
@@ -99,6 +104,7 @@ function render({slug, reports, omitted}) {
   const warnings = reports.flatMap(report => (report.findings || []).filter(f => f.severity === "warning"))
   const unresolved = reports.some(r => r.error || r.findings?.some(f => f.severity === "unknown"))
   const checked = reports.reduce((sum, r) => sum + (r.checked || 0), 0)
+  const detected = reports.reduce((sum, r) => sum + (r.detected || 0), 0)
   const failed = reports.filter(r => r.error)
   if (warnings.length) {
     status.dataset.kind = "warning"
@@ -114,7 +120,7 @@ function render({slug, reports, omitted}) {
   }
   const lines = []
   if (slug) lines.push(slug, count(reports.length - failed.length, "workflow") + " read")
-  lines.push(count(checked, "command") + " checked")
+  lines.push(summary(detected, checked))
   results.append(element("p", lines.join(" · "), "check-tally"))
   if (omitted) results.append(element("p", "Only the first 24 workflows were requested, prioritizing test jobs. Check other files by direct link."))
   const findings = reports.flatMap(report => (report.findings || []).map(finding => ({report, finding})))
@@ -131,7 +137,7 @@ function render({slug, reports, omitted}) {
     details.append(element("summary", "Workflows inspected"))
     for (const report of reports.filter(r => !r.error)) {
       const row = element("p")
-      row.append(link(report.name, report.url), " — ", count(report.checked, "command"), " checked")
+      row.append(link(report.name, report.url), " — ", summary(report.detected, report.checked))
       details.append(row)
     }
     results.append(details)

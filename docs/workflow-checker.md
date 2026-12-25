@@ -12,7 +12,7 @@ A repository check requests the public directory listing from the GitHub API and
 ## What the results mean
 
 - **Potential issue** highlights a command and suggests what to review. A partial matrix can be intentional if another workflow schedules the remaining shards.
-- **No known sharding mistakes found** covers the recognized commands only. Compare the number of commands checked with the jobs you expected.
+- **No known sharding mistakes found** covers the recognized commands only. Compare the number of commands found with the jobs you expected. A split is resolved when the checker can evaluate its numeric positions, even if some are missing.
 - **Incomplete** means at least one file or split could not be evaluated. Dynamic values, conditional steps and matrix `include` or `exclude` may require more context.
 - **No supported shard commands found** means the checker could not identify a split. It does not open package scripts, called workflows or composite actions.
 

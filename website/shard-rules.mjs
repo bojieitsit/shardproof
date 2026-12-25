@@ -205,6 +205,7 @@ function inspect(spec, shape, report) {
 export function analyzeWorkflow(workflow) {
   const findings = []
   let checked = 0
+  let detected = 0
   for (const [job, config] of Object.entries(workflow?.jobs ?? {})) {
     if (!Array.isArray(config?.steps) || config.if === false) continue
     const shape = matrixShape(config.strategy?.matrix)
@@ -221,15 +222,16 @@ export function analyzeWorkflow(workflow) {
           if (schedule) item.schedule = schedule
           findings.push(item)
         }
+        detected++
         if (inspect(spec, conditional ? undefined : shape, report)) checked++
         if (findings.length > 64) {
           findings.length = 64
           report("unknown", "More commands remain", "This workflow reached the limit of 64 findings.",
             "Check smaller groups of jobs separately.")
-          return {checked, findings}
+          return {detected, checked, findings}
         }
       }
     }
   }
-  return {checked, findings}
+  return {detected, checked, findings}
 }

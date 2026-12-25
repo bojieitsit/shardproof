@@ -10,7 +10,7 @@ function check(run, matrix, step = {}) {
   return analyzeWorkflow({jobs: {tests}})
 }
 
-const clean = {checked: 1, findings: []}
+const clean = {detected: 1, checked: 1, findings: []}
 
 test("FarmersMarketplace counts every browser in the denominator", () => {
   const matrix = {browser: ["chromium", "firefox", "webkit"], shard: [1, 2, 3]}
@@ -95,8 +95,8 @@ test("comments, non-test commands and unsupported runners do not produce warning
     "# " + command, "echo '" + command + "'", "pytest -q # --splits 3 --group 1",
     "pnpm vitest --shard=1/2", "bash custom.sh --shard=1/2", "npx playwright test --grep='--shard=1/2'"
   ].join("\n")
-  assert.deepEqual(check(run, {shard: [1]}), {checked: 0, findings: []})
-  assert.deepEqual(analyzeWorkflow({jobs: {example: {uses: "org/repo"}}}), {checked: 0, findings: []})
+  assert.deepEqual(check(run, {shard: [1]}), {detected: 0, checked: 0, findings: []})
+  assert.deepEqual(analyzeWorkflow({jobs: {example: {uses: "org/repo"}}}), {detected: 0, checked: 0, findings: []})
 })
 
 test("literal positions and the zero-based job index respect one-based bounds", () => {

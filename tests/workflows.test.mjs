@@ -41,8 +41,8 @@ test("YAML inspection recognizes pytest without evaluating or disclosing the scr
   assert.deepEqual(result.findings[0].schedule, {total: 3, positions: [1, 2]})
   assert.equal(result.findings[0].step, 1)
   assert.ok(!JSON.stringify(result).includes("hidden"))
-  assert.deepEqual(inspectYaml(desc.replace("[1, 2]", "[1, 2, 3]")), {checked: 1, findings: []})
-  assert.deepEqual(inspectYaml("jobs: {build: {uses: ./job.yml}}"), {checked: 0, findings: []})
+  assert.deepEqual(inspectYaml(desc.replace("[1, 2]", "[1, 2, 3]")), {detected: 1, checked: 1, findings: []})
+  assert.deepEqual(inspectYaml("jobs: {build: {uses: ./job.yml}}"), {detected: 0, checked: 0, findings: []})
 })
 
 test("rejects malformed, ambiguous or oversized YAML without echoing input", () => {

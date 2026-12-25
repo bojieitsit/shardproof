@@ -54,6 +54,7 @@ try {
   await repository.fill("org/sample")
   await repository.press("Enter")
   await page.getByText("pnpm may hide the shard option").waitFor()
+  assert.match(await page.locator(".check-tally").textContent(), /1 shard command found · 0 splits resolved/)
   assert.deepEqual(remote, [
     "https://api.github.com/repos/org/sample/contents/.github/workflows",
     "https://raw.githubusercontent.com/org/sample/HEAD/.github/workflows/test.yml"
