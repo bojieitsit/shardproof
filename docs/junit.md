@@ -2,11 +2,11 @@
 
 To compare a pull request with a previous run, use [`shardproof diff junit`](diff.md). The checks below use reports from a single run.
 
-If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. Add an [independent pytest collection](#check-a-pytest-collection) to find tests missing from every report. Both checks run offline and require no Shardproof plugin in the test jobs.
+If each CI job already writes a JUnit XML file, Shardproof can find tests recorded by more than one job. You can also [check a known total](#check-an-expected-count) or add an [independent pytest collection](#check-a-pytest-collection) to identify missing tests. All three checks run offline and require no Shardproof plugin in the test jobs.
 
 ## Check your reports
 
-With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
+With Python 3.9 or later, download [shardproof-junit.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b12/shardproof-junit.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b12/SHA256SUMS) into the same directory. Check the archive and run it against the XML files from two jobs.
 
 ```bash
 grep '  shardproof-junit.pyz$' SHA256SUMS | shasum -a 256 -c -
@@ -16,7 +16,7 @@ python3 -IS shardproof-junit.pyz --reports first.xml second.xml --shards 2
 If you prefer the Python package, use a Python 3.11+ virtual environment. The package includes a pytest plugin. Only the job that compares the files needs the package.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b11
+python -m pip install pytest-shardproof==0.1.0b12
 shardproof junit --reports first.xml second.xml --shards 2
 ```
 
@@ -42,6 +42,22 @@ python3 -IS dist/shardproof-junit.pyz \
 ```
 
 Expect four unique IDs and exit code 0. For a real overlap, correct the job selectors and compare fresh reports. JUnit reports alone cannot tell you which IDs were expected.
+
+## Check an expected count
+
+Starting in beta 12, use an independently known total when a separate collection job would need the full project's dependencies. For example, suppose a verified run of the same suite had **155 distinct IDs** and you expect the same selection today. Download one XML file from each of the two planned jobs and run this in the final step.
+
+```bash
+python3 -IS shardproof-junit.pyz --reports first.xml second.xml --shards 2 --expected-count 155
+```
+
+With the Python package, use `shardproof junit` in place of `python3 -IS shardproof-junit.pyz`. Add `--strict` to fail on a mismatch. Set `--shards` from the planned job count. The expected count must be a positive integer. Choose just one of `--expected-count`, `--pytest-collection` and `--manifest`.
+
+Shardproof counts distinct `(classname, name)` pairs across all the reports. For example, 78 and 76 disjoint IDs yield 154 unique IDs and a difference of −1. A total above 155 also triggers a mismatch. A pair that appears in two jobs still triggers a mismatch even when the total matches.
+
+Use a trusted total for the same suite and review it when tests change. Summing the current reports' counters can hide an omission. Compare shards from the same commit, Python and pytest versions, marker expression and `-k` filter. XML cannot verify these settings. Run a separate check for each environment.
+
+**A matching count cannot prove the right tests ran.** If one ID replaces another, the total can stay the same. To name the missing test, supply its expected ID as part of a full plan. See the [SymPy replay](sympy.md#check-the-count-without-a-collection).
 
 ## Check a pytest collection
 
@@ -95,15 +111,16 @@ Shardproof compares the exact `(classname, name)` pair for each `testcase`, incl
 
 The checker reads `testcase` children of `testsuite`, including nested suites under `testsuite` or `testsuites`. Failed and skipped cases count as records. Repeats confined to one file are informational. Log text and properties are ignored. Reports with a DOCTYPE are rejected.
 
-A suite's `tests` counter may include subtests without individual XML rows. If the count differs from the row count, the overlap check warns and compares the available IDs. A check against a pytest plan returns `INCOMPLETE`.
+A suite's `tests` counter may include subtests without individual XML rows. If the count differs from the row count, the overlap check warns and compares the available IDs. Checking an expected total or a pytest plan returns `INCOMPLETE`.
 
 | Result | Default exit | With `--strict` | Meaning |
 | --- | ---: | ---: | --- |
-| PASSED | 0 | 0 | No cross-report overlap. With a plan, the reported set matches the expected IDs. |
-| MISMATCH | 0 | 1 | At least one cross-report duplicate or, with a plan, a missing or unexpected ID. |
+| PASSED | 0 | 0 | No cross-report overlap. The supplied total or plan matches, if present. |
+| MISMATCH | 0 | 1 | Cross-report overlap, a different unique count than expected or a missing or unexpected ID in a plan comparison. |
 | INCOMPLETE | 2 | 2 | Missing or invalid inputs. A plan also requires unambiguous IDs, consistent file counters and at least one planned ID in each report. |
 
-Use `--summary-only` to hide test IDs in the terminal. Publish the counts-only Markdown. Keep the plan, XML and detailed JSON private. In both formats, shard numbers in `duplicates` and `repeats` index the `reports` paths starting at 1.
+Use `--summary-only` to hide test IDs in the terminal. Publish the counts-only Markdown. Keep the plan, XML and detailed JSON private. In all three formats, shard numbers in `duplicates` and `repeats` index the `reports` paths starting at 1.
 
 - **XML only** (`shardproof.junit.v1`). The fields `expected`, `missing` and `unexpected` are always `null`.
+- **XML with a known total** (`shardproof.junit.count.v1`). `expected` holds the supplied count. `count_delta` is `unique - expected`, or `null` for an incomplete check. Both `missing` and `unexpected` remain `null`.
 - **XML with a pytest plan** (`shardproof.junit.pytest.v1`). `expected` counts planned tests. `missing` lists full pytest node IDs. Like `duplicates`, each entry in `unexpected` includes `classname`, `name` and `shards`. An incomplete check leaves `missing` and `unexpected` as `null`. Inspect `errors` and `warnings` before drawing conclusions.

@@ -79,7 +79,7 @@ Keep `--list` before any separator. If a wrapper consumes `--`, check the argume
 
 ## Check your suite
 
-Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b11/) with `python -m pip install pytest-shardproof==0.1.0b11` in a Python 3.11+ virtual environment. Only the verification job needs it.
+Install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/0.1.0b12/) with `python -m pip install pytest-shardproof==0.1.0b12` in a Python 3.11+ virtual environment. Only the verification job needs it.
 
 From your Playwright project, save the [test list](https://playwright.dev/docs/test-cli) before applying [sharding](https://playwright.dev/docs/test-sharding). Use a fresh private directory and the same revision, configuration, selected projects and shared filters throughout.
 
@@ -95,7 +95,7 @@ shardproof playwright --plan "$out/list.json" --shards 2 \
 
 In CI, keep each test command in its own job and collect the files from the same run attempt. Derive `--shards` from the intended matrix size. Multiple files require native shard numbers. Shardproof reads `config.shard`, so file order does not matter. One unsharded execution report works with `--shards 1`. The CLI accepts quoted globs restricted to the intended result files. Exclude the test list.
 
-For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
+For an offline check without installing pytest, download [shardproof-playwright.pyz](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b12/shardproof-playwright.pyz) and [SHA256SUMS](https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b12/SHA256SUMS) into the same directory. Check it with `grep '  shardproof-playwright.pyz$' SHA256SUMS | shasum -a 256 -c -`. Replace `shardproof playwright` with `python3 -IS shardproof-playwright.pyz` on Python 3.9+.
 
 ## GitHub Actions
 

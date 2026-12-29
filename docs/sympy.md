@@ -46,6 +46,17 @@ python -IS ../shardproof-junit.pyz --pytest-collection collected.txt \
 
 The first comparison exits with 0 for 155 unique IDs. The second exits with 1 for 154 unique IDs in 155 records. The missing ID is `sympy/core/tests/test_numbers.py::test_issue_3449`. Both reports include `test_issue_3449` from `test_power.py`. Pytest writes the expected failure as a skipped case in XML, so the XML summary shows two skips.
 
+## Check the count without a collection
+
+If you already know the two files should yield 155 distinct test IDs, the final job only needs the XML reports and `shardproof-junit.pyz` from beta 12 or later. You can skip the collection command above.
+
+```bash
+python -IS ../shardproof-junit.pyz --reports first.xml second.xml --shards 2 --expected-count 155 --strict
+python -IS ../shardproof-junit.pyz --reports first.xml reversed.xml --shards 2 --expected-count 155 --strict
+```
+
+The first check passes. The second reports 155 records, 154 unique IDs and one cross-job duplicate. It exits with 1. The difference of −1 tells us the total is short. Only the independent plan above can name the omitted test.
+
 ## Optional replay with Shardproof recording and local workers
 
 This is the original experiment. Use a fresh checkout of the same archive with no `.test_durations` file. Each job runs two local xdist workers.

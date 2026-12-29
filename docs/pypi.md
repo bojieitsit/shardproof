@@ -11,7 +11,7 @@ To [review a test plan change](https://github.com/bojieitsit/shardproof/blob/v0.
 Use a virtual environment with Python 3.11 or later.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b11
+python -m pip install pytest-shardproof==0.1.0b12
 shardproof demo
 ```
 
@@ -33,17 +33,17 @@ Review disappearances for renames and planned removals. The [comparison guide](h
 
 ## Compare a pull request
 
-[Run the GitHub Action](https://github.com/bojieitsit/shardproof/blob/v0.1.0b11/docs/github-actions-diff.md) to compare a pull request with the base commit. It writes counts to the job summary and hides test IDs in the log by default.
+[Run the GitHub Action](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/github-actions-diff.md) to compare a pull request with the base commit. It writes counts to the job summary and hides test IDs in the log by default.
 
 ## Verify Playwright shards
 
-Before installing browsers, save the full inventory with `npx playwright test --list --reporter=json`. Repeat the command with each scheduled job's actual `--shard` value to produce `list-1.json` and `list-2.json`. Check [which tests the jobs select](https://github.com/bojieitsit/shardproof/blob/v0.1.0b11/docs/playwright.md#check-selection-before-running-tests).
+Before installing browsers, save the full inventory with `npx playwright test --list --reporter=json`. Repeat the command with each scheduled job's actual `--shard` value to produce `list-1.json` and `list-2.json`. Check [which tests the jobs select](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/playwright.md#check-selection-before-running-tests).
 
 ```bash
 shardproof playwright --plan list.json --shards 2 --lists list-1.json list-2.json --strict
 ```
 
-If every job lists the full suite, [check for an extra argument separator](https://github.com/bojieitsit/shardproof/blob/v0.1.0b11/docs/playwright.md#when-every-job-lists-the-full-suite). Shardproof can flag `--shard` after `--` without printing your command line.
+If every job lists the full suite, [check for an extra argument separator](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/playwright.md#when-every-job-lists-the-full-suite). Shardproof can flag `--shard` after `--` without printing your command line.
 
 After running the tests, use the same inventory and one execution report per native shard to check what ran.
 
@@ -51,7 +51,7 @@ After running the tests, use the same inventory and one execution report per nat
 shardproof playwright --plan list.json --shards 2 --reports first.json second.json --strict
 ```
 
-The [Playwright guide](https://github.com/bojieitsit/shardproof/blob/v0.1.0b11/docs/playwright.md) includes a Chromium and WebKit example. Each project has its own IDs. A retry in one job counts as another attempt without creating a duplicate.
+The [Playwright guide](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/playwright.md) includes a Chromium and WebKit example. Each project has its own IDs. A retry in one job counts as another attempt without creating a duplicate.
 
 ## Already have JUnit XML?
 
@@ -61,9 +61,17 @@ Compare one report per job from the same run and environment. The test jobs can 
 shardproof junit --reports first.xml second.xml --shards 2 --strict
 ```
 
-The checker finds `(classname, name)` pairs that occur in multiple reports. JUnit alone cannot tell you which tests were absent from all jobs. See the [LiteLLM example](https://github.com/bojieitsit/shardproof#litellm-example) and [standalone JUnit checker](https://github.com/bojieitsit/shardproof/blob/v0.1.0b6/docs/junit.md).
+The checker finds `(classname, name)` pairs that occur in multiple reports. JUnit alone cannot tell you which tests were absent from all jobs. See the [LiteLLM example](https://github.com/bojieitsit/shardproof#litellm-example) and [standalone JUnit checker](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/junit.md).
 
-Starting with beta 5, you can also check an independent pytest collection. Collect the full suite without any shard selection. Use the same revision, pytest root and environment in the test jobs. Keep the original job exit codes visible.
+If you know the expected number of distinct tests for this selection, [check the total](https://github.com/bojieitsit/shardproof/blob/v0.1.0b12/docs/junit.md#check-an-expected-count) without a separate collection job.
+
+```bash
+shardproof junit --reports first.xml second.xml --shards 2 --expected-count 155
+```
+
+Replace 155 with an independent count for the same suite, filters and environment. The check flags a lower or higher unique count and cross-job duplicates. Equal totals can hide a substituted ID.
+
+To identify missing tests, collect the full suite without any shard selection. Use the same revision, pytest root and environment in the test jobs. Keep the original job exit codes visible.
 
 ```bash
 python -m pytest --collect-only -q --color=no --disable-warnings > collected.txt
@@ -78,7 +86,7 @@ The final step can identify missing node IDs from standard pytest XML. If you al
 The `parallel` extra includes pytest-split and pytest-xdist. Run these commands from the root of a project with at least two tests.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b11"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b12"
 shardproof collect --shards 2 --output plan.json
 pytest --splits 2 --group 1 --shardproof-manifest plan.json --shardproof-output first.json
 pytest --splits 2 --group 2 --shardproof-manifest plan.json --shardproof-output second.json

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0b12
+
+- [Check a known test count](docs/junit.md#check-an-expected-count) across existing JUnit XML reports with `--expected-count N --shards K`. The CLI and standalone checker flag too few or too many unique IDs, even without overlaps or a separate collection job. The new `shardproof.junit.count.v1` result keeps missing and unexpected IDs unknown.
+
 ## 0.1.0b11
 
 - [Explain why Playwright ignored a shard option](docs/playwright.md#when-every-job-lists-the-full-suite) when a job needs a shard number and the JSON shows `--shard` after a standalone `--`. Selection, execution and run comparisons still return `INCOMPLETE` (exit 2). The diagnostic keeps command arguments private.

@@ -107,6 +107,8 @@ were omitted? Leave the reports and CI unchanged.
 
 The XML-only checker reports one cross-job duplicate in `shardproof.junit.v1`. The missing count is unknown even if the overlap check passes.
 
+With an independent total for the same selection, add [`--expected-count 4 --shards 2`](junit.md#check-an-expected-count) to the example in beta 12 or later. The `shardproof.junit.count.v1` result has three unique IDs and a `count_delta` of −1. A count alone cannot identify the missing case.
+
 Starting with [0.1.0b5](junit.md#check-a-pytest-collection), add `--pytest-collection examples/junit/collected.txt --shards 2` to compare the same reports with the independent plan. The `shardproof.junit.pytest.v1` result identifies the missing JPY case. With real reports, confirm the collection came from the same revision, run and environment. An incomplete comparison leaves `missing` and `unexpected` as `null`.
 
 ## What to trust for Xcode and pytest plans

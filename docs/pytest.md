@@ -2,7 +2,7 @@
 
 When multiple CI jobs run separate parts of a suite, Shardproof compares every test ID in an independent collection against the attempts in all jobs. Keep your existing splitter. For a single invocation such as `pytest -n auto`, [compare two runs](diff.md) instead.
 
-If each job already writes JUnit XML, you can [check those reports against your pytest collection](junit.md#check-a-pytest-collection) without a recording plugin.
+If each job already writes JUnit XML, you can [check a known total](junit.md#check-an-expected-count) without a collection job or [compare the reports with a pytest collection](junit.md#check-a-pytest-collection) to identify missing IDs. Neither option requires a recording plugin.
 
 [Try the demo](#try-the-demo) · [Check a suite](#check-a-suite) · [GitHub Actions](#github-actions) · [Limits](#pytest-limits) · [DESC](#desc-example) · [SymPy](#sympy-example)
 
@@ -15,7 +15,7 @@ The pytest integration supports Python 3.11+ and pytest 8.2–9.x. Create a virt
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pytest-shardproof==0.1.0b11
+python -m pip install pytest-shardproof==0.1.0b12
 shardproof demo
 ```
 
@@ -26,7 +26,7 @@ The demo runs a small checkout suite in a temporary directory. It deliberately o
 To also try a clean split and a missing report with two local workers per job, install the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b11"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b12"
 shardproof demo --all --xdist
 ```
 
@@ -35,7 +35,7 @@ shardproof demo --all --xdist
 Run the following commands from your project's root in the environment that runs your tests. The example uses pytest-split, included in the `parallel` extra.
 
 ```bash
-python -m pip install "pytest-shardproof[parallel]==0.1.0b11"
+python -m pip install "pytest-shardproof[parallel]==0.1.0b12"
 ```
 
 To install from source, run `python -m pip install ".[parallel]"` from the Shardproof repository root, then return to your project. The plugin stays idle until you pass recording options.
@@ -91,7 +91,7 @@ Invalid arguments and unreadable manifests also return 2. A missing shard makes 
 
 The [manual workflow](../.github/workflows/shards.yml) checks this repository's tests across two independent jobs. It shares a plan through artifacts, uploads reports even after test failures and posts a counts-only job summary. Use **Re-run all jobs** to generate a fresh plan for each attempt.
 
-When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b11"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b11`.
+When adapting the workflow, install your project's test dependencies and `"pytest-shardproof[parallel]==0.1.0b12"` in the plan and test jobs. The verify job only needs `pytest-shardproof==0.1.0b12`.
 
 Start in warning mode by omitting `--strict`. Keep reports in a fresh directory per run. Use `--summary-only` to hide test IDs in verification logs. Restrict access to manifests, reports and detailed JSON. Node IDs may include sensitive parameter values. Markdown output contains no test IDs.
 

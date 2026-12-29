@@ -219,6 +219,91 @@ def planned(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.parametrize("expected,delta", [(3, -1), (1, 1)])
+def test_expected_count_compares_unique_ids_without_a_plan(
+    planned: Path, expected: int, delta: int
+) -> None:
+    args = ("*.xml", "--shards=2", f"--expected-count={expected}")
+    assert "Warning only" in run(planned, *args)
+    output = run(planned, *args, "--strict", code=1)
+    result = read(planned)
+    assert result["format"] == "shardproof.junit.count.v1"
+    assert result["status"] == "mismatch" and result["duplicates"] == []
+    assert result["expected"] == expected and result["count_delta"] == delta
+    assert result["missing"] is result["unexpected"] is None
+    assert "unknown" in output
+
+
+def test_expected_count_allows_repeats_but_still_flags_overlap(planned: Path) -> None:
+    args = ("*.xml", "--shards=2", "--expected-count=2", "--strict", "--summary-only")
+    (planned / "left.xml").write_text(REPORT.replace(CASE, CASE * 2), encoding="utf-8")
+    run(planned, *args)
+    result = read(planned)
+    assert result["status"] == "passed" and result["recorded"] == 3
+    assert result["unique"] == 2 and result["count_delta"] == 0
+    (planned / "left.xml").write_text(
+        REPORT.replace(CASE, CASE + CASE.replace("[1]", "[2]")), encoding="utf-8"
+    )
+    output = run(planned, *args, code=1)
+    result = read(planned)
+    assert result["count_delta"] == 0 and result["duplicates"]
+    assert "pays" not in output + (planned / "summary.md").read_text(encoding="utf-8")
+
+
+def test_expected_count_requires_a_positive_integer_and_a_shard_count(
+    planned: Path,
+) -> None:
+    run(planned, "*.xml", "--expected-count=2", code=2)
+    for value in ("0", "-1", "1.5"):
+        run(planned, "*.xml", "--shards=2", f"--expected-count={value}", code=2)
+    for source in (PLAN[0], "--manifest=plan.json"):
+        output = run(
+            planned, "*.xml", "--shards=2", "--expected-count=2", source, code=2
+        )
+        assert "--expected-count" in output and source.split("=")[0] in output
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        None,
+        "<testsuite>",
+        REPORT.replace("<testsuite>", '<testsuite tests="2">'),
+        REPORT.replace("/>", '><error message="collection failure"/></testcase>'),
+    ],
+)
+def test_incomplete_reports_have_no_count_delta(planned: Path, bad: str | None) -> None:
+    if bad is not None:
+        (planned / "right.xml").write_text(bad, encoding="utf-8")
+    shards = 3 if bad is None else 2
+    run(planned, "*.xml", f"--shards={shards}", "--expected-count=2", code=2)
+    result = read(planned)
+    assert result["status"] == "incomplete" and result["errors"]
+    assert result["count_delta"] is result["missing"] is result["unexpected"] is None
+
+
+def test_standalone_expected_count_includes_skipped_and_failed_cases(
+    planned: Path,
+) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts" / "build_junit.py"
+    subprocess.run([sys.executable, "-IS", str(script)], cwd=planned, check=True)
+    for filename, tag in (("left.xml", "failure"), ("right.xml", "skipped")):
+        path = planned / filename
+        xml = path.read_text(encoding="utf-8").replace("/>", f"><{tag}/></testcase>")
+        path.write_text(xml, encoding="utf-8")
+    run(
+        planned,
+        "*.xml",
+        "--expected-count=2",
+        "--shards=2",
+        "--strict",
+        standalone=True,
+    )
+    result = read(planned)
+    assert result["status"] == "passed" and result["count_delta"] == 0
+    assert result["outcomes"] == {"failed": 1, "skipped": 1}
+
+
 def test_missing_without_overlap(planned: Path) -> None:
     args = ("*.xml", *PLAN)
     output = run(planned, *args)

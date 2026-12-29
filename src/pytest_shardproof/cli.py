@@ -128,7 +128,8 @@ def main() -> int:
         )
     )
     junit = sub.add_parser(
-        "junit", help="Find overlap in JUnit XML and optionally check a pytest plan."
+        "junit",
+        help="Find overlap in JUnit XML and check an expected count or pytest plan.",
     )
     configure_junit(junit)
     configure_playwright(

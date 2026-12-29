@@ -12,6 +12,8 @@ from . import __version__
 from .artifacts import report_paths, write_json, write_text
 from .junit_plan import Case, load_plan
 from .output import (
+    JUNIT_COUNT_FOOTER,
+    JUNIT_COUNT_FORMAT,
     JUNIT_FOOTER,
     JUNIT_FORMAT,
     JUNIT_PYTEST_FOOTER,
@@ -149,6 +151,13 @@ class Audit:
     errors: list[str]
     warnings: list[str]
     comparison: Comparison | None = None
+    expected_count: int | None = None
+
+    @property
+    def count_delta(self) -> int | None:
+        if self.errors or self.expected_count is None:
+            return None
+        return self.unique - self.expected_count
 
     @property
     def status(self) -> str:
@@ -156,11 +165,11 @@ class Audit:
             return "incomplete"
         if self.comparison and (self.comparison.missing or self.comparison.unexpected):
             return "mismatch"
-        return "mismatch" if self.duplicates else "passed"
+        return "mismatch" if self.duplicates or self.count_delta else "passed"
 
     def detail(self) -> dict:
         plan = self.comparison
-        return {
+        result = {
             "format": JUNIT_PYTEST_FORMAT if plan else JUNIT_FORMAT,
             "status": self.status,
             "reports": [str(path) for path in self.reports],
@@ -181,10 +190,22 @@ class Audit:
             "errors": self.errors,
             "warnings": self.warnings,
         }
+        if self.expected_count is not None:
+            result.update(
+                format=JUNIT_COUNT_FORMAT,
+                expected=self.expected_count,
+                count_delta=self.count_delta,
+            )
+        return result
 
     def render(self, *, markdown: bool = False, show_ids: bool = False) -> str:
         plan = self.comparison
-        title = "JUnit vs pytest" if plan else "JUnit overlap"
+        if plan:
+            title, footer = "JUnit vs pytest", JUNIT_PYTEST_FOOTER
+        elif self.expected_count is not None:
+            title, footer = "JUnit count", JUNIT_COUNT_FOOTER
+        else:
+            title, footer = "JUnit overlap", JUNIT_FOOTER
         heading = f"{title}: {self.status.upper()}"
         metrics = {
             "Valid reports": f"{self.received}/{self.shards or len(self.reports)}",
@@ -200,6 +221,10 @@ class Audit:
             if plan.missing is not None and plan.unexpected is not None:
                 metrics["Missing tests"] = len(plan.missing)
                 metrics["Unexpected IDs"] = len(plan.unexpected)
+        elif self.expected_count is not None:
+            metrics["Expected unique IDs"] = self.expected_count
+            delta = self.count_delta
+            metrics["Unique minus expected"] = "unknown" if delta is None else delta
         if self.warnings:
             metrics["Report count warnings"] = len(self.warnings)
         if markdown:
@@ -246,7 +271,7 @@ class Audit:
                         lines.append(
                             f"  ... {len(matches) - 20} more. Use --json for all IDs."
                         )
-        lines.extend(["", JUNIT_PYTEST_FOOTER if plan else JUNIT_FOOTER, ""])
+        lines.extend(["", footer, ""])
         return "\n".join(lines)
 
 
@@ -257,11 +282,17 @@ def audit(
     *,
     collection: Path | None = None,
     manifest: Path | None = None,
+    expected_count: int | None = None,
 ) -> Audit:
     issues = list(errors)
     warnings = []
     comparison = None
     expected = {}
+    if expected_count is not None:
+        if expected_count < 1:
+            issues.append("Expected --expected-count to be positive")
+        if shards is None:
+            issues.append("--expected-count requires --shards")
     if collection is not None or manifest is not None:
         comparison = Comparison()
         try:
@@ -290,7 +321,9 @@ def audit(
             if identity in seen:
                 raise ValueError("Report supplied more than once")
             seen.add(identity)
-            cases, count_warning = read_cases(path)
+            cases, count_warning = read_cases(
+                path, reject_collection_errors=expected_count is not None
+            )
         except OSError:
             issues.append(f"Report {index}: cannot read file")
             continue
@@ -298,7 +331,7 @@ def audit(
             issues.append(f"Report {index}: {error}")
             continue
         received += 1
-        if count_warning and comparison:
+        if count_warning and (comparison or expected_count is not None):
             issues.append(f"Report {index}: suite count differs from testcase rows")
         elif count_warning:
             warnings.append(
@@ -332,6 +365,7 @@ def audit(
         issues,
         warnings,
         comparison,
+        expected_count,
     )
 
 
@@ -345,6 +379,7 @@ def check_junit(args: argparse.Namespace) -> int:
         errors,
         collection=args.pytest_collection,
         manifest=args.manifest,
+        expected_count=args.expected_count,
     )
     text = result.render(show_ids=not args.summary_only)
     encoding = sys.stdout.encoding or "utf-8"
@@ -368,6 +403,12 @@ def configure_junit(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--shards", type=int, help="Require this many report files.")
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
+        "--expected-count",
+        type=int,
+        metavar="N",
+        help="Expect N unique (classname, name) pairs across all reports. Requires --shards.",
+    )
+    source.add_argument(
         "--pytest-collection",
         type=Path,
         help="Compare native pytest XML with pytest --collect-only -q output. Requires --shards.",
@@ -385,7 +426,7 @@ def configure_junit(parser: argparse.ArgumentParser) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="shardproof-junit",
-        description="Find overlap in JUnit XML and optionally check a pytest plan.",
+        description="Find overlap in JUnit XML and check an expected count or pytest plan.",
     )
     configure_junit(parser)
     try:
