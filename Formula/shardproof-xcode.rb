@@ -1,9 +1,9 @@
 class ShardproofXcode < Formula
   desc "Find missing and duplicate XCTest and Swift Testing cases across CI jobs"
   homepage "https://github.com/bojieitsit/shardproof"
-  url "https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b11/shardproof-xcode.pyz", using: :nounzip
-  version "0.1.0b11"
-  sha256 "d9680701b837c471758ae40bf2ea66103a9b918275837fd80db5072c6dde561b"
+  url "https://github.com/bojieitsit/shardproof/releases/download/v0.1.0b12/shardproof-xcode.pyz", using: :nounzip
+  version "0.1.0b12"
+  sha256 "4de5ea56a1a5ac2838ba7e55379066ee76ca0417ceb5f7c0a61afc8b53a81a06"
   license "MIT"
 
   depends_on :macos
