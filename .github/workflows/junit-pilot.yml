@@ -1,0 +1,63 @@
+name: Try JUnit sidecars
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      SUITE: src/pytest_shardproof/_checkout.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install ".[parallel]"
+      - run: mkdir reports
+      - name: Count the full selection once
+        if: matrix.shard == 1
+        run: python -m pytest -q --collect-only --shardproof-count-plan=reports/plan.json "$SUITE"
+      - name: Run the shard and record its context
+        run: >-
+          python -m pytest -q --splits 2 --group ${{ matrix.shard }}
+          --junitxml=reports/${{ matrix.shard }}.xml --shardproof-sidecar "$SUITE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: reports/
+          retention-days: 1
+          if-no-files-found: error
+
+  verify:
+    needs: tests
+    if: ${{ !cancelled() }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: junit-${{ github.run_attempt }}-*
+          path: reports
+          merge-multiple: true
+      - run: python3 -IS scripts/build_junit.py
+      - name: Check comparable reports without installing test dependencies
+        run: >-
+          python3 -IS dist/shardproof-junit.pyz --count-plans reports/plan.json
+          --shards 2 --reports 'reports/*.xml' --summary-only --strict --markdown summary.md
+      - if: ${{ !cancelled() && hashFiles('summary.md') != '' }}
+        run: cat summary.md >> "$GITHUB_STEP_SUMMARY"

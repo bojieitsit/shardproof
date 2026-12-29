@@ -14,13 +14,13 @@ def build(output: Path, runner: str) -> None:
     modules = (*MODULES, runner)
     if runner == "xcode":
         modules += ("xcode_plan",)
-    if runner == "junit":
-        modules += ("junit_plan",)
+    if runner in ("junit", "diff"):
+        modules += ("junit_plan", "junit_groups")
     if runner in ("playwright", "diff"):
         modules += ("playwright_report", "playwright_selection")
     if runner == "diff":
         modules += ("playwright",)
-        modules += ("junit", "junit_plan", "xcode", "xcode_plan")
+        modules += ("junit", "xcode", "xcode_plan")
     for module in modules:
         name = f"pytest_shardproof/{module}.py"
         files[name] = (ROOT / "src" / name).read_bytes()

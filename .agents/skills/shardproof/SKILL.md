@@ -56,6 +56,8 @@ Read `shardproof.junit.v1` separately. A `passed` status (0) means no reported p
 
 **JUnit XML with a known total.** If an independent count is available for the same suite, environment and filters, add `--expected-count N` to the XML command above in beta 12 or later. Keep `--shards`. Read `count_delta` in `shardproof.junit.count.v1` as unique IDs minus the supplied total. An incomplete check leaves the delta unknown. Equal totals can hide substituted IDs.
 
+**JUnit XML with count plans.** In beta 13 or later, use `--count-plans 'reports/*/plan.json'` with `--reports 'reports/*/*.xml'` and the planned `--shards` per group. Require one plan per context and a matching `.xml.json` sidecar per XML file. Read the overall `shardproof.junit.groups.v1` status and errors before the individual groups. Keep metadata private. Never infer missing IDs from a count difference.
+
 **JUnit XML with a pytest plan.** If the checker lists `--pytest-collection` in its help and the original full `pytest --collect-only -q` output is available, add `--pytest-collection collected.txt` to the XML command above. Keep `--shards`. Alternatively, pass `--manifest plan.json` from `shardproof collect`. Confirm the revision, environment and run attempt separately. XML has no run binding.
 
 Read `shardproof.junit.pytest.v1` separately. On a complete comparison, `missing` lists pytest node IDs and `unexpected` lists JUnit pairs with their report numbers. A mismatch also includes cross-report duplicates. If the check is incomplete, the missing count is unknown. Never infer test outcomes from presence alone.

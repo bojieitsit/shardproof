@@ -10,12 +10,15 @@ from xml.parsers import expat
 
 from . import __version__
 from .artifacts import report_paths, write_json, write_text
+from .junit_groups import Group, group_reports, sidecar_path
 from .junit_plan import Case, load_plan
 from .output import (
     JUNIT_COUNT_FOOTER,
     JUNIT_COUNT_FORMAT,
     JUNIT_FOOTER,
     JUNIT_FORMAT,
+    JUNIT_GROUPS_FOOTER,
+    JUNIT_GROUPS_FORMAT,
     JUNIT_PYTEST_FOOTER,
     JUNIT_PYTEST_FORMAT,
     prepare_summaries,
@@ -198,7 +201,9 @@ class Audit:
             )
         return result
 
-    def render(self, *, markdown: bool = False, show_ids: bool = False) -> str:
+    def render(
+        self, *, markdown: bool = False, show_ids: bool = False, group_label: str = ""
+    ) -> str:
         plan = self.comparison
         if plan:
             title, footer = "JUnit vs pytest", JUNIT_PYTEST_FOOTER
@@ -238,7 +243,12 @@ class Audit:
             ]
             lines.extend(f"| {key} | {value} |" for key, value in metrics.items())
         else:
-            lines = [f"Shardproof | {heading}", ""]
+            lines = [
+                f"{group_label}: {self.status.upper()}"
+                if group_label
+                else f"Shardproof | {heading}",
+                "",
+            ]
             lines.extend(f"  {key:<25}{value}" for key, value in metrics.items())
         if self.outcomes:
             counts = ", ".join(f"{n} {key}" for key, n in sorted(self.outcomes.items()))
@@ -271,7 +281,8 @@ class Audit:
                         lines.append(
                             f"  ... {len(matches) - 20} more. Use --json for all IDs."
                         )
-        lines.extend(["", footer, ""])
+        if not group_label:
+            lines.extend(["", footer, ""])
         return "\n".join(lines)
 
 
@@ -369,18 +380,96 @@ def audit(
     )
 
 
+@dataclass
+class GroupedAudit:
+    groups: list[tuple[Group, Audit]]
+    errors: list[str]
+
+    @property
+    def status(self) -> str:
+        statuses = {result.status for _, result in self.groups}
+        if self.errors or "incomplete" in statuses:
+            return "incomplete"
+        return "mismatch" if "mismatch" in statuses else "passed"
+
+    def detail(self) -> dict:
+        return {
+            "format": JUNIT_GROUPS_FORMAT,
+            "status": self.status,
+            "errors": self.errors,
+            "groups": [
+                {
+                    **result.detail(),
+                    "plan": str(group.plan),
+                    "report_shards": sorted(group.reports),
+                }
+                for group, result in self.groups
+            ],
+        }
+
+    def render(self, *, markdown: bool = False, show_ids: bool = False) -> str:
+        heading = f"JUnit groups: {self.status.upper()}"
+        if markdown:
+            lines = [
+                "## Shardproof",
+                "",
+                f"**{heading}**",
+                "",
+                "| Group | Status | Reports | Unique | Expected | Delta | Overlaps |",
+                "| ---: | --- | ---: | ---: | ---: | ---: | ---: |",
+            ]
+            for i, (_, result) in enumerate(self.groups, 1):
+                delta = result.count_delta
+                lines.append(
+                    f"| {i} | {result.status.upper()} | {result.received}/{result.shards} "
+                    f"| {result.unique} | {result.expected_count} "
+                    f"| {'unknown' if delta is None else delta} | {len(result.duplicates)} |"
+                )
+            if self.errors:
+                lines.extend(
+                    ["", f"Input errors: {len(self.errors)}. Check the job log."]
+                )
+        else:
+            lines = [f"Shardproof | {heading}"]
+            lines.extend(f"  ERROR  {error}" for error in self.errors)
+            for i, (group, result) in enumerate(self.groups, 1):
+                label = f"Group {i}"
+                if show_ids:
+                    label += f" ({str(group.plan)!r})"
+                lines.extend(["", result.render(show_ids=show_ids, group_label=label)])
+        lines.extend(["", JUNIT_GROUPS_FOOTER, ""])
+        return "\n".join(lines)
+
+
 def check_junit(args: argparse.Namespace) -> int:
     paths, errors = report_paths(args.reports, recursive=True)
-    plan = args.pytest_collection or args.manifest
-    prepare_summaries([*paths, plan] if plan else paths, args.json, args.markdown)
-    result = audit(
-        paths,
-        args.shards,
-        errors,
-        collection=args.pytest_collection,
-        manifest=args.manifest,
-        expected_count=args.expected_count,
-    )
+    if args.count_plans:
+        plans, plan_errors = report_paths(args.count_plans, recursive=True)
+        inputs = [*plans, *paths, *(sidecar_path(path) for path in paths)]
+        prepare_summaries(inputs, args.json, args.markdown)
+        errors.extend(plan_errors)
+        groups = group_reports(plans, paths, args.shards, errors)
+        checks = []
+        for group in groups:
+            check = audit(
+                group.ordered_reports,
+                args.shards,
+                group.errors,
+                expected_count=group.expected,
+            )
+            checks.append((group, check))
+        result = GroupedAudit(checks, errors)
+    else:
+        plan = args.pytest_collection or args.manifest
+        prepare_summaries([*paths, plan] if plan else paths, args.json, args.markdown)
+        result = audit(
+            paths,
+            args.shards,
+            errors,
+            collection=args.pytest_collection,
+            manifest=args.manifest,
+            expected_count=args.expected_count,
+        )
     text = result.render(show_ids=not args.summary_only)
     encoding = sys.stdout.encoding or "utf-8"
     print(text.encode(encoding, "backslashreplace").decode(encoding), end="")
@@ -400,8 +489,17 @@ def configure_junit(parser: argparse.ArgumentParser) -> None:
         nargs="+",
         help="One JUnit XML file per job. Supply two or more paths or quoted globs.",
     )
-    parser.add_argument("--shards", type=int, help="Require this many report files.")
+    parser.add_argument(
+        "--shards", type=int, help="Require this many report files per group."
+    )
     source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--count-plans",
+        action="extend",
+        nargs="+",
+        metavar="PLAN",
+        help="Group XML files using adjacent .xml.json sidecars and one count plan per selection. Requires --shards.",
+    )
     source.add_argument(
         "--expected-count",
         type=int,

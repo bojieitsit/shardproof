@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0b13
+
+- [Group pytest reports](docs/junit.md#group-pytest-reports) by revision, Python, pytest, platform, CI run and attempt, and the actual `-m` and `-k` expressions. Record a compact count plan with `pytest --collect-only --shardproof-count-plan=plan.json` and add `--shardproof-sidecar` to each job that writes JUnit XML.
+- Use `shardproof junit --count-plans` or the standalone JUnit checker to compare distinct IDs within each group. Missing metadata, changed XML or an incomplete set of shards produces `INCOMPLETE`. Try the [manual GitHub Actions example](.github/workflows/junit-pilot.yml) with an advisory final job.
+
 ## 0.1.0b12
 
 - [Check a known test count](docs/junit.md#check-an-expected-count) across existing JUnit XML reports with `--expected-count N --shards K`. The CLI and standalone checker flag too few or too many unique IDs, even without overlaps or a separate collection job. The new `shardproof.junit.count.v1` result keeps missing and unexpected IDs unknown.

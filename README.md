@@ -31,6 +31,8 @@ shardproof junit --reports first.xml second.xml --shards 2 --expected-count 100
 
 Use an independent count for the same suite. Only a full list of expected IDs can tell you which test was omitted.
 
+Running a pytest matrix? [Capture the count during collection](docs/junit.md#group-pytest-reports) and save a small JSON file beside each XML report. Shardproof checks each environment and selection separately. [Two-job example](.github/workflows/junit-pilot.yml)
+
 ## Xcode
 
 Replay a [local SnapKit experiment](docs/xcode.md#local-experiment-with-snapkit) on macOS. We deliberately repeated one test in the second job. Both jobs passed, with **31 passes and 30 distinct tests**.
@@ -48,7 +50,7 @@ shardproof-xcode --demo
 In a Python 3.11+ virtual environment, install [pytest-shardproof](https://pypi.org/project/pytest-shardproof/) and run the sample suite.
 
 ```bash
-python -m pip install pytest-shardproof==0.1.0b12
+python -m pip install pytest-shardproof==0.1.0b13
 shardproof demo
 ```
 
@@ -75,6 +77,6 @@ Even with a single job, Shardproof can flag missing and newly skipped tests in a
 
 You can [try the Xcode action on Linux](docs/github-actions-xcode.md#try-it-without-an-app) with recorded UI test results or find it on [GitHub Marketplace](https://github.com/marketplace/actions/shardproof-for-xcode).
 
-[Beta 12](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b12) · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Beta 13](https://github.com/bojieitsit/shardproof/releases/tag/v0.1.0b13) · [MIT](LICENSE) · [Field checks](docs/field-checks.md) · [Agent skill](docs/agents.md) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 Tried Shardproof on your own tests? [Tell us what worked or where you got stuck](https://github.com/bojieitsit/shardproof/issues/new?template=feedback.yml). Keep your reports private.

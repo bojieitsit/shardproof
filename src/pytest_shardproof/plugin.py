@@ -14,6 +14,17 @@ def pytest_addoption(parser):
         "--shardproof-output", type=Path, help="Path to this shard's JSON report"
     )
     group.addoption("--shardproof-shard", type=int, help="One-based shard number")
+    group.addoption(
+        "--shardproof-count-plan",
+        type=Path,
+        metavar="PATH",
+        help="Save a compact count plan during an unsplit --collect-only run.",
+    )
+    group.addoption(
+        "--shardproof-sidecar",
+        action="store_true",
+        help="Write selection metadata next to this shard's --junitxml file.",
+    )
 
 
 def pytest_configure(config):
@@ -21,6 +32,15 @@ def pytest_configure(config):
     if hasattr(config, "workerinput"):
         if opts.shardproof_manifest is not None:
             config.pluginmanager.register(Worker(config), "shardproof-worker")
+        return
+    if opts.shardproof_count_plan is not None or opts.shardproof_sidecar:
+        from .junit_capture import JUnitCapture
+
+        try:
+            capture = JUnitCapture(config)
+        except (OSError, ValueError) as error:
+            raise pytest.UsageError(f"Shardproof: {error}") from error
+        config.pluginmanager.register(capture, "shardproof-junit")
         return
     manifest, output, shard = (
         opts.shardproof_manifest,

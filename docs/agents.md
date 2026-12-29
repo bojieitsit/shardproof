@@ -111,6 +111,8 @@ With an independent total for the same selection, add [`--expected-count 4 --sha
 
 Starting with [0.1.0b5](junit.md#check-a-pytest-collection), add `--pytest-collection examples/junit/collected.txt --shards 2` to compare the same reports with the independent plan. The `shardproof.junit.pytest.v1` result identifies the missing JPY case. With real reports, confirm the collection came from the same revision, run and environment. An incomplete comparison leaves `missing` and `unexpected` as `null`.
 
+For [grouped JUnit checks](junit.md#group-pytest-reports) in beta 13 or later, give the checker all expected count plans and keep every XML file beside its matching `.xml.json`. Read the overall status first. An unmatched report makes the check incomplete even if other groups passed. Keep filter expressions private.
+
 ## What to trust for Xcode and pytest plans
 
 Use a fresh output path and check both the exit code and the `status` in `shardproof.summary.v1`. The table applies to the plan-based Xcode and pytest commands.

@@ -32,6 +32,11 @@ SELECTION_FOOTER = (
 JUNIT_FORMAT = "shardproof.junit.v1"
 JUNIT_FOOTER = "JUnit reports alone cannot reveal tests missing from every job."
 JUNIT_COUNT_FORMAT = "shardproof.junit.count.v1"
+JUNIT_GROUPS_FORMAT = "shardproof.junit.groups.v1"
+JUNIT_GROUPS_FOOTER = (
+    "Each group uses one collection and matching job metadata. "
+    "Equal counts can hide substituted IDs."
+)
 JUNIT_COUNT_FOOTER = (
     "Counts cannot identify missing tests. Equal totals can hide substituted IDs."
 )
@@ -79,6 +84,7 @@ def prepare_summaries(
                 SELECTION_FORMAT,
                 JUNIT_FORMAT,
                 JUNIT_COUNT_FORMAT,
+                JUNIT_GROUPS_FORMAT,
                 JUNIT_PYTEST_FORMAT,
             )
         else:
@@ -111,6 +117,10 @@ def prepare_summaries(
             owned = owned or (
                 text.startswith("## Shardproof\n\n**JUnit count: ")
                 and text.endswith(JUNIT_COUNT_FOOTER + "\n")
+            )
+            owned = owned or (
+                text.startswith("## Shardproof\n\n**JUnit groups: ")
+                and text.endswith(JUNIT_GROUPS_FOOTER + "\n")
             )
             owned = owned or (
                 text.startswith("## Shardproof\n\n**JUnit vs pytest: ")

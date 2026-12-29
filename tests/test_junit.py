@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 import sys
@@ -316,6 +317,134 @@ def test_missing_without_overlap(planned: Path) -> None:
     assert "private" not in output + (planned / "summary.md").read_text(
         encoding="utf-8"
     )
+
+
+COUNT_PLANS = ("*.xml", "--count-plans", "*.plan.json", "--shards=2", "--strict")
+
+
+@pytest.fixture
+def paired(planned: Path) -> Path:
+    context = {
+        "revision": "a" * 40,
+        "python": "CPython-3.14.0",
+        "pytest": "9.0.0",
+        "platform": "Linux-x86_64",
+        "markers": "private_marker",
+        "keywords": "private_case",
+        "ci_run": "501",
+        "ci_attempt": "1",
+    }
+    plan = {"format": "shardproof.junit.plan.v1", "expected": 2, "context": context}
+    (planned / "a.plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    for shard, xml in enumerate(("right.xml", "left.xml"), 1):
+        meta = {
+            "format": "shardproof.junit.sidecar.v1",
+            "context": context,
+            "shard": shard,
+            "shards": 2,
+            "xml_sha256": hashlib.sha256((planned / xml).read_bytes()).hexdigest(),
+        }
+        (planned / f"{xml}.json").write_text(json.dumps(meta), encoding="utf-8")
+    return planned
+
+
+def test_standalone_grouped_counts_and_private_summary(paired: Path) -> None:
+    script = Path(__file__).resolve().parents[1] / "scripts" / "build_junit.py"
+    subprocess.run([sys.executable, "-IS", str(script)], cwd=paired, check=True)
+    run(paired, *COUNT_PLANS, standalone=True)
+    group = read(paired)["groups"][0]
+    assert group["status"] == "passed" and group["unique"] == 2
+    assert group["reports"] == ["right.xml", "left.xml"]
+    path = paired / "a.plan.json"
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    plan["expected"] = 3
+    path.write_text(json.dumps(plan), encoding="utf-8")
+    output = run(paired, *COUNT_PLANS, "--summary-only", code=1, standalone=True)
+    summary = read(paired)
+    assert summary["format"] == "shardproof.junit.groups.v1"
+    assert summary["status"] == "mismatch"
+    assert summary["groups"][0]["count_delta"] == -1
+    public = output + (paired / "summary.md").read_text(encoding="utf-8")
+    assert "private" not in public and "pays" not in public
+    assert "Warning only" in run(paired, *COUNT_PLANS[:-1])
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "revision",
+        "python",
+        "pytest",
+        "platform",
+        "markers",
+        "keywords",
+        "ci_run",
+        "ci_attempt",
+    ],
+)
+def test_incompatible_sidecar_cannot_establish_a_gap(paired: Path, key: str) -> None:
+    path = paired / "left.xml.json"
+    sidecar = json.loads(path.read_text(encoding="utf-8"))
+    sidecar["context"][key] = "different-private-value"
+    path.write_text(json.dumps(sidecar), encoding="utf-8")
+    output = run(paired, *COUNT_PLANS, "--summary-only", code=2)
+    assert key in output and "private" not in output
+    summary = read(paired)
+    assert summary["status"] == "incomplete"
+    group = summary["groups"][0]
+    assert group["count_delta"] is group["missing"] is group["unexpected"] is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"shard": 1}, {"shard": True}, {"shards": 3}, {"format": "old"}, {"context": {}}],
+)
+def test_invalid_shard_metadata(paired: Path, change: dict) -> None:
+    path = paired / "left.xml.json"
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**meta, **change}), encoding="utf-8")
+    run(paired, *COUNT_PLANS, code=2)
+    assert read(paired)["groups"][0]["count_delta"] is None
+
+
+def test_sidecar_is_required_and_bound_to_the_xml(paired: Path) -> None:
+    xml = paired / "left.xml"
+    xml.write_text(REPORT.replace("[1]", "[7]"), encoding="utf-8")
+    assert "XML" in run(paired, *COUNT_PLANS, code=2)
+    (paired / "left.xml.json").unlink()
+    run(paired, *COUNT_PLANS, code=2)
+    assert read(paired)["status"] == "incomplete"
+
+
+def test_group_counts_keep_overlap_and_guard_inputs(paired: Path) -> None:
+    xml = paired / "left.xml"
+    xml.write_text(
+        REPORT.replace(CASE, CASE + CASE.replace("[1]", "[2]")), encoding="utf-8"
+    )
+    meta = paired / "left.xml.json"
+    sidecar = json.loads(meta.read_text(encoding="utf-8"))
+    sidecar["xml_sha256"] = hashlib.sha256(xml.read_bytes()).hexdigest()
+    meta.write_text(json.dumps(sidecar), encoding="utf-8")
+    run(paired, *COUNT_PLANS, code=1)
+    group = read(paired)["groups"][0]
+    assert group["count_delta"] == 0 and group["duplicates"][0]["shards"] == [1, 2]
+    for name in ("left.xml.json", "a.plan.json"):
+        before = (paired / name).read_bytes()
+        run(paired, *COUNT_PLANS, f"--json={name}", code=2)
+        assert (paired / name).read_bytes() == before
+
+
+def test_duplicate_and_invalid_count_plans(paired: Path) -> None:
+    plan = (paired / "a.plan.json").read_text(encoding="utf-8")
+    extra = paired / "b.plan.json"
+    extra.write_text(plan, encoding="utf-8")
+    run(paired, *COUNT_PLANS, code=2)
+    assert read(paired)["groups"][0]["count_delta"] is None
+    extra.write_text('{"format": "invalid"}', encoding="utf-8")
+    run(paired, *COUNT_PLANS, code=2)
+    assert read(paired)["status"] == "incomplete"
+    run(paired, "*.xml", "--count-plans=a.plan.json", code=2)
+    run(paired, *COUNT_PLANS, "--expected-count=2", code=2)
 
 
 def test_unexpected_without_missing(planned: Path) -> None:

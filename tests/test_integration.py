@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import os
@@ -59,7 +60,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def run(project: Path, *args: str, code: int = 0) -> None:
+def run(project: Path, *args: str, code: int = 0) -> str:
     result = subprocess.run(
         args,
         cwd=project,
@@ -70,6 +71,7 @@ def run(project: Path, *args: str, code: int = 0) -> None:
         timeout=60,
     )
     assert result.returncode == code, f"{args}\n{result.stdout}"
+    return result.stdout
 
 
 def test_playwright_list_checks_the_scheduled_jobs(project: Path) -> None:
@@ -314,6 +316,119 @@ class TestCart:
     fixed = json.loads((project / "summary.json").read_text(encoding="utf-8"))
     assert fixed["status"] == "passed"
     assert fixed["missing"] == fixed["duplicates"] == fixed["unexpected"] == []
+
+
+def test_junit_count_plans_group_actual_pytest_selections(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+    (project / "test_cases.py").write_text(
+        CASES.replace('"a", "b"', '"private_first", "private_second"'), encoding="utf-8"
+    )
+    command = (sys.executable, "-m", "pytest", "-q", "-m", "not secret_marker")
+    for label, selection, count in (("few", "private_", 2), ("all", "test_case", 4)):
+        plan = project / f"{label}.plan.json"
+        args = (*command, "-k", selection)
+        run(project, *args, "--collect-only", f"--shardproof-count-plan={plan.name}")
+        data = json.loads(plan.read_text(encoding="utf-8"))
+        assert data["format"] == "shardproof.junit.plan.v1"
+        assert data["expected"] == count and "tests" not in data
+        assert data["context"]["keywords"] == selection
+        assert data["context"]["markers"] == "not secret_marker"
+        for shard in (1, 2):
+            report = project / f"{label}-{shard}.xml"
+            run(
+                project,
+                *args,
+                "--splits=2",
+                f"--group={shard}",
+                f"--junitxml={report.name}",
+                "--shardproof-sidecar",
+            )
+            path = project / f"{report.name}.json"
+            sidecar = json.loads(path.read_text(encoding="utf-8"))
+            assert sidecar["format"] == "shardproof.junit.sidecar.v1"
+            assert sidecar["context"] == data["context"]
+            assert sidecar["shard"] == shard and sidecar["shards"] == 2
+            assert (
+                sidecar["xml_sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+            )
+
+    check = (
+        "shardproof",
+        "junit",
+        "--count-plans",
+        "*.plan.json",
+        "--shards=2",
+        "--reports",
+        "*.xml",
+        "--summary-only",
+        "--strict",
+        "--json=summary.json",
+        "--markdown=summary.md",
+    )
+    output = run(project, *check)
+    result = json.loads((project / "summary.json").read_text(encoding="utf-8"))
+    assert result["format"] == "shardproof.junit.groups.v1"
+    assert result["status"] == "passed"
+    assert sorted(group["expected"] for group in result["groups"]) == [2, 4]
+    for group in result["groups"]:
+        assert group["unique"] == group["expected"] and group["count_delta"] == 0
+        assert group["missing"] is group["unexpected"] is None
+    output += (project / "summary.md").read_text(encoding="utf-8")
+    run(
+        project,
+        *command,
+        "-k",
+        "private_ and not secret_filter",
+        "--splits=2",
+        "--group=1",
+        "--junitxml=few-1.xml",
+        "--shardproof-sidecar",
+    )
+    output += run(project, *check, code=2)
+    assert (
+        json.loads((project / "summary.json").read_text(encoding="utf-8"))["status"]
+        == "incomplete"
+    )
+    output += (project / "summary.md").read_text(encoding="utf-8")
+    assert "secret_" not in output and "private_" not in output
+
+
+def test_junit_count_plan_requires_unsplit_collection_and_safe_output(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_SHA", "b" * 40)
+    (project / "test_cases.py").write_text(CASES, encoding="utf-8")
+    args = ("pytest", "--collect-only", "--shardproof-count-plan=plan.json")
+    run(project, *args, "--splits=2", "--group=1", code=4)
+    plan = project / "plan.json"
+    assert not plan.exists()
+    plan.write_text("unrelated file", encoding="utf-8")
+    run(project, *args, code=4)
+    assert plan.read_text(encoding="utf-8") == "unrelated file"
+
+
+def test_junit_sidecar_preserves_failures_and_unrelated_files(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_SHA", "c" * 40)
+    (project / "test_cases.py").write_text(
+        "def test_failed(): assert False\n", encoding="utf-8"
+    )
+    args = (
+        "pytest",
+        "--shardproof-sidecar",
+        "--shardproof-shard=1",
+        "--junitxml=a.xml",
+    )
+    run(project, *args, code=1)
+    path = project / "a.xml.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["shard"] == 1 and data["shards"] is None
+    path.write_text('{"owner":"another tool"}', encoding="utf-8")
+    run(project, *args, code=4)
+    assert path.read_text(encoding="utf-8") == '{"owner":"another tool"}'
 
 
 def test_split_with_xdist_counts_each_parameter_once(project: Path) -> None:
